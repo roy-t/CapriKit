@@ -145,7 +145,7 @@ internal sealed class MainScene : IScene, IDisposable
             ImGui.TableHeadersRow();
 
             var memory = performance.CpuMemory;
-            MemoryRow("Private memory", FormatBuffer, $"{ToMiB(memory.PrivateMemorySize):F2} MiB");            
+            MemoryRow("Private memory", FormatBuffer, $"{ToMiB(memory.PrivateMemorySize):F2} MiB");
             MemoryRow("Allocated total", FormatBuffer, $"{ToMiB(memory.AllocatedBytes):F2} MiB");
             MemoryRow("On main thread per frame", FormatBuffer, $"{performance.CpuMemory.MainThreadAllocatedBytes} Bytes");
             MemoryRow("Approx. total per frame", FormatBuffer, $"{performance.BytesAllocatedPerFrame:F2} Bytes");

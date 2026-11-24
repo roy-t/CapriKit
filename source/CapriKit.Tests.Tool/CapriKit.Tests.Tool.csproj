@@ -2,11 +2,13 @@
 
   <PropertyGroup>
     <TargetFramework>$(TargetFramework)-windows</TargetFramework>
-    <OutputType>WinExe</OutputType>
+    <OutputType>Exe</OutputType>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <StartupObject>CapriKit.Tests.Tool.Program</StartupObject>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Spectre.Console.Cli" />
     <PackageReference Include="ImGui.NET" />
     <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.Logging" />

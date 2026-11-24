@@ -1,6 +1,7 @@
 using CapriKit.AssetPipeline;
 using CapriKit.DirectX11;
 using CapriKit.DirectX11.Debug;
+using CapriKit.Tests.Tool.Console;
 using CapriKit.Tests.Tool.Performance;
 using CapriKit.Tests.Tool.Tests.Framework;
 using CapriKit.Win32;
@@ -10,19 +11,19 @@ using System.Diagnostics;
 
 namespace CapriKit.Tests.Tool;
 
-internal sealed partial class TestDriver
+internal sealed partial class Robot
 {
     private readonly IServiceProvider Provider;
-    private readonly ILogger<TestDriver> Logger;
+    private readonly ILogger<Robot> Logger;
 
     private readonly AssetManager AssetManager;
     private readonly Device Device;
     private readonly SwapChain SwapChain;
 
-    public TestDriver(ILoggerFactory logger, IServiceProvider provider, AssetManager assetManager,
+    public Robot(ILoggerFactory logger, IServiceProvider provider, AssetManager assetManager,
         Device device, SwapChain swapChain)
     {
-        Logger = logger.CreateLogger<TestDriver>();
+        Logger = logger.CreateLogger<Robot>();
         Provider = provider;
 
         AssetManager = assetManager;
@@ -31,20 +32,20 @@ internal sealed partial class TestDriver
     }
 
 
-    public void Run(string testClass)
+    public void Run(AutomatedSettings settings)
     {
         // Tests without assets have no bundle
-        if (Provider.GetKeyedService<AssetBundle>(testClass) is { } bundle)
+        if (Provider.GetKeyedService<AssetBundle>(settings.TestClass) is { } bundle)
         {
             while (!bundle.LoadingComplete)
             {
-                LogLoadingAssets(Logger, testClass, bundle.Loaded, bundle.Total);
+                LogLoadingAssets(Logger, settings.TestClass, bundle.Loaded, bundle.Total);
                 AssetManager.Update();
                 Thread.Sleep(100);
             }
         }
 
-        var test = Provider.GetRequiredKeyedService<ITestScreen>(testClass);
+        var test = Provider.GetRequiredKeyedService<ITestScreen>(settings.TestClass);
         var start = Stopwatch.GetTimestamp();
 
         var context = Device.ImmediateDeviceContext;

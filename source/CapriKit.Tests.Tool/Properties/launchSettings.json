@@ -1,12 +1,20 @@
 {
   "profiles": {
-    "CapriKit.Tests.Tool": {
+    "WSL": {
+      "commandName": "WSL2",
+      "distributionName": ""
+    },
+    "Interactive": {
       "commandName": "Project",
       "commandLineArgs": "--content-input \"$(ProjectDir)..\\CapriKit.AssetLibrary\\Assets\"\r\n--content-output \"$(TargetDir)Assets\""
     },
-    "CapriKit.Tests.Tool --RenderDoc": {
+    "Interactive w/ RenderDoc": {
       "commandName": "Project",
       "commandLineArgs": "--renderdoc\r\n--content-input \"$(ProjectDir)..\\CapriKit.AssetLibrary\\Assets\"\r\n--content-output \"$(TargetDir)Assets\""
+    },
+    "Robot": {
+      "commandName": "Project",
+      "commandLineArgs": "robot RenderModelTest\r\n--content-input \"$(ProjectDir)..\\CapriKit.AssetLibrary\\Assets\"\r\n--content-output \"$(TargetDir)Assets\""
     }
   }
 }
