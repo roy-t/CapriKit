@@ -30,6 +30,11 @@ internal sealed class PerformanceDataCollector
 
     public int Capacity => WindowSize;
 
+    /// <summary>
+    /// True once both the CPU and GPU rolling windows contain <see cref="Capacity"/> samples.
+    /// </summary>
+    public bool IsFull => Cpu.SampleCount >= Capacity && Gpu.SampleCount >= Capacity;
+
     public void Collect(GpuProfiler source)
     {
         Gpu.Add(source.Sections, source.Total, source.Durations);
@@ -60,14 +65,21 @@ internal sealed class PerformanceDataCollector
         Refresh();
     }
 
-    public void Refresh()
+    /// <summary>
+    /// Recalculates the statistics if the refresh interval has passed, use <paramref name="force"/>
+    /// to recalculate immediately, for example before exporting the results.
+    /// </summary>
+    public void Refresh(bool force = false)
     {
         var elapsed = Stopwatch.GetElapsedTime(lastRefresh);
-        if (elapsed >= RefreshInterval)
+        if (force || elapsed >= RefreshInterval)
         {
             Cpu.Refresh();
             Gpu.Refresh();
-            BytesAllocatedPerFrame = bytesAllocatedSinceLastRefresh / (float)framesSinceLastRefresh;
+            if (framesSinceLastRefresh > 0) // Avoid NaN when forcing a refresh right after a regular one
+            {
+                BytesAllocatedPerFrame = bytesAllocatedSinceLastRefresh / (float)framesSinceLastRefresh;
+            }
 
             bytesAllocatedSinceLastRefresh = 0;
             framesSinceLastRefresh = 0;

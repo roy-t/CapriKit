@@ -19,6 +19,7 @@
     <PackageVersion Include="Microsoft.Windows.CsWin32" Version="0.3.367" />
     <PackageVersion Include="Spectre.Console.Cli" Version="0.57.2" />
     <PackageVersion Include="StbImageSharp" Version="2.30.16" />
+    <PackageVersion Include="StbImageWriteSharp" Version="1.16.7" />
     <PackageVersion Include="System.IO.Hashing" Version="11.0.0" />
     <!-- Override vulnerable transitive version brought in by SourceGenerators.Testing -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="9.0.22" />

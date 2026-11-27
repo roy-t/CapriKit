@@ -13,9 +13,9 @@ namespace CapriKit.Tests.Tool.Console;
 
 internal static class Services
 {
-    public static ServiceProvider Build(ToolSettings settings)
+    public static ServiceProvider Build(ToolSettings settings, int windowWidth, int windowHeight)
     {
-        Win32Application.Initialize("CapriKit.Tests.Tool", new WindowCreationOptions(0, 0, 1280, 1024, WindowOrigin.CenterOffset, WindowMeasure.ClientArea));
+        Win32Application.Initialize("CapriKit.Tests.Tool", new WindowCreationOptions(0, 0, windowWidth, windowHeight, WindowOrigin.CenterOffset, WindowMeasure.ClientArea));
 
         var services = new ServiceCollection();
         if (settings.RenderDoc)

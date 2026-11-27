@@ -19,7 +19,7 @@ internal sealed class InteractiveCommand : Command<ToolSettings>
 {
     public override int Execute(CommandContext context, ToolSettings settings, CancellationToken cancellationToken)
     {
-        using var provider = Services.Build(settings);
+        using var provider = Services.Build(settings, 1280, 1024);
         var gameLoop = provider.GetRequiredService<GameLoop>();
         var scene = provider.GetRequiredService<LoadingScene>();
         gameLoop.ChangeScene(scene);

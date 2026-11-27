@@ -1,9 +1,11 @@
+using CapriKit.DirectX11.Buffers;
 using CapriKit.DirectX11.Contexts;
 using CapriKit.DirectX11.Debug;
 using CapriKit.DirectX11.Resources;
 using CapriKit.Win32;
 using System.Diagnostics.CodeAnalysis;
 using System.Drawing;
+using System.Runtime.InteropServices;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
 using Vortice.Mathematics;
@@ -45,11 +47,12 @@ public sealed class SwapChain : IRenderTargetView, IDisposable
     public float AspectRatio => Width / (float)Height;
 
     /// <summary>
-    /// Clears the back buffer and depth stencil.Note that the default clear value is 0.0f, which is only suited for a ReverseZ buffer.
+    /// Clears the back buffer and depth stencil. Note: the default depth clear value is 0.0f, which is only suited for a ReverseZ buffer.
     /// </summary>
     public void Clear(DeviceContext context, IDepthStencilView depth, float clearValue = 0.0f)
     {
-        context.ID3D11DeviceContext.ClearRenderTargetView(BackBufferView, Colors.CornflowerBlue);
+        var linear = Colors.CornflowerBlue.ToLinear();
+        context.ID3D11DeviceContext.ClearRenderTargetView(BackBufferView, linear);
         context.ID3D11DeviceContext.ClearDepthStencilView(depth.ID3D11DepthStencilView, DepthStencilClearFlags.Depth, clearValue, 0);
     }
 
@@ -82,6 +85,18 @@ public sealed class SwapChain : IRenderTargetView, IDisposable
         }
 
         Device.LogMessages();
+    }
+
+    /// <summary>
+    /// Copies the back buffer to CPU memory as tightly packed, sRGB encoded, RGBA8 pixels.
+    /// Call after rendering and before <see cref="Present"/>.
+    /// </summary>
+    public byte[] ReadBackBuffer(ImmediateDeviceContext context)
+    {
+        using var backBuffer = IDXGISwapChain.GetBuffer<ID3D11Texture2D>(0);
+        using var staging = new StagingBuffer2D<uint>(Device, backBuffer.Description);
+        var pixels = staging.CopySurfaceDataToSpan(context.ID3D11DeviceContext, backBuffer);
+        return MemoryMarshal.AsBytes(pixels.AsSpan()).ToArray();
     }
 
     [MemberNotNull(nameof(BackBufferView))]

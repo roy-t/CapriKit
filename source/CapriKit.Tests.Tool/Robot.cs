@@ -7,6 +7,7 @@ using CapriKit.Tests.Tool.Tests.Framework;
 using CapriKit.Win32;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using StbImageWriteSharp;
 using System.Diagnostics;
 
 namespace CapriKit.Tests.Tool;
@@ -55,8 +56,17 @@ internal sealed partial class Robot
         using var gpuProfiler = new GpuProfiler(Device, "Scene");
         var cpuProfiler = new CpuProfiler("Scene");
 
+        var isMeasuring = false;
+        var allocatedAtStart = 0L;
+        Directory.CreateDirectory(settings.ResultsDirectory);
         while (Win32Application.PumpMessages())
         {
+            if (!isMeasuring && Stopwatch.GetElapsedTime(start) > settings.WarmUp)
+            {
+                isMeasuring = true;
+                allocatedAtStart = GC.GetTotalAllocatedBytes(precise: true);
+            }
+
             cpuProfiler.BeginFrame();
             gpuProfiler.BeginFrame(context);
 
@@ -68,21 +78,58 @@ internal sealed partial class Robot
             test.Render(context, 1.0f / 60.0f);
 
             context.OM.UnsetRenderTargets();
-            SwapChain.Present();
 
             cpuProfiler.EndFrame();
-            gpuProfiler.EndFrame(context);
-            collector.Collect(cpuProfiler);
-            collector.Collect(gpuProfiler);
+            var hasGpuResults = gpuProfiler.EndFrame(context);
 
-            var now = Stopwatch.GetTimestamp();
-            if (Stopwatch.GetElapsedTime(start, now) > TimeSpan.FromSeconds(5))
+            if (isMeasuring)
             {
+                collector.Collect(cpuProfiler);
+                if (hasGpuResults)  { collector.Collect(gpuProfiler); }
+            }
+
+            if (collector.IsFull)
+            {
+                var allocatedBytes = GC.GetTotalAllocatedBytes(precise: true) - allocatedAtStart;
+
+                collector.Refresh(force: true);
+                BenchmarkReport.Create(settings.TestClass, settings.WarmUp, allocatedBytes, collector)
+                    .Write(Path.Join(settings.ResultsDirectory, "Results.json"));
+
+                var backBufferData = SwapChain.ReadBackBuffer(context);
+                WriteColor(Path.Join(settings.ResultsDirectory, "BackBuffer.png"), backBufferData, SwapChain.Width, SwapChain.Height);
+
+                var depthData = depth.ReadDepth(context);
+                WriteDepth(Path.Join(settings.ResultsDirectory, "DepthBuffer.png"), depthData, SwapChain.Width, SwapChain.Height);
+
                 return;
             }
 
-            // TODO: add some warm-up time, reset measurements, run for a while, export data
+            SwapChain.Present();
         }
+    }
+
+    private static void WriteColor(string path, byte[] rgba, int width, int height)
+    {
+        using var stream = File.Create(path);
+        new ImageWriter().WritePng(rgba, width, height, ColorComponents.RedGreenBlueAlpha, stream);
+    }
+
+    private static void WriteDepth(string path, float[] depth, int width, int height)
+    {
+        // Reverse-Z: 0 = far/cleared, 1 = near. Raw values bunch up near 0, so stretch the occupied range.
+        float min = float.MaxValue, max = float.MinValue;
+        foreach (var d in depth) { if (d > 0) { min = Math.Min(min, d); max = Math.Max(max, d); } }
+        var range = Math.Max(max - min, float.Epsilon);
+
+        var gray = new byte[depth.Length];
+        for (var i = 0; i < depth.Length; i++)
+        {
+            gray[i] = depth[i] > 0 ? (byte)(32 + 223 * (depth[i] - min) / range) : (byte)0; // background black, geometry 32..255
+        }
+
+        using var stream = File.Create(path);
+        new ImageWriter().WritePng(gray, width, height, ColorComponents.Grey, stream);
     }
 
 
