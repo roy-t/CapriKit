@@ -91,7 +91,8 @@ public sealed class ImGuiInput
 
     private void UpdateCursor()
     {
-        if (IO.ConfigFlags.HasFlag(ImGuiConfigFlags.NoMouseCursorChange))
+        // Not Enum.HasFlag, it boxes both values when the JIT does not optimize, for example in Debug builds
+        if ((IO.ConfigFlags & ImGuiConfigFlags.NoMouseCursorChange) != 0)
         {
             return;
         }

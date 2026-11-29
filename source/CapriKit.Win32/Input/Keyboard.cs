@@ -7,19 +7,19 @@ namespace CapriKit.Win32.Input;
 
 public sealed class Keyboard : InputDevice
 {
-    private string typed;
-    private string nextTyped;
+    private CharacterBuffer typed;
+    private CharacterBuffer nextTyped;
 
     internal Keyboard() : base(256)
     {
-        typed = string.Empty;
-        nextTyped = string.Empty;
+        typed = new CharacterBuffer(32);
+        nextTyped = new CharacterBuffer(32);
     }
 
     /// <summary>
     /// Characters typed this frame
-    /// </summary>
-    public string Typed => typed;
+    /// </summary>    
+    public ReadOnlySpan<char> Typed => typed.AsSpan;
 
     /// <summary>
     /// If the given button state changed to pressed this frame
@@ -79,8 +79,8 @@ public sealed class Keyboard : InputDevice
 
     public override void NextFrame()
     {
-        typed = nextTyped;
-        nextTyped = string.Empty;
+        (nextTyped, typed) = (typed, nextTyped);
+        nextTyped.Clear();
 
         base.NextFrame();
     }
@@ -99,7 +99,7 @@ public sealed class Keyboard : InputDevice
 
     internal void OnChar(char character)
     {
-        nextTyped += character;
+        nextTyped.Insert(character);
     }
 
     internal void OnKeyDown(VirtualKeyCode key)

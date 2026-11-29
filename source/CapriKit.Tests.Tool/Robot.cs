@@ -64,6 +64,7 @@ internal sealed partial class Robot
             if (!isMeasuring && Stopwatch.GetElapsedTime(start) > settings.WarmUp)
             {
                 isMeasuring = true;
+                collector.Reset();
                 allocatedAtStart = GC.GetTotalAllocatedBytes(precise: true);
             }
 
@@ -82,13 +83,12 @@ internal sealed partial class Robot
             cpuProfiler.EndFrame();
             var hasGpuResults = gpuProfiler.EndFrame(context);
 
-            if (isMeasuring)
-            {
-                collector.Collect(cpuProfiler);
-                if (hasGpuResults)  { collector.Collect(gpuProfiler); }
-            }
+            // Also collect during warm-up, so the lazy initialization in the collector (and the BCL code it uses)
+            // happens before allocations are measured. The samples are discarded when the measurement starts.
+            collector.Collect(cpuProfiler);
+            if (hasGpuResults) { collector.Collect(gpuProfiler); }
 
-            if (collector.IsFull)
+            if (isMeasuring && collector.IsFull)
             {
                 var allocatedBytes = GC.GetTotalAllocatedBytes(precise: true) - allocatedAtStart;
 

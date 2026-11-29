@@ -207,9 +207,10 @@ internal sealed class MainScene : IScene, IDisposable
         if (ImGui.BeginTable("PipelineStatistics", pipeline.Length + 1, ImGuiTableFlags.Borders | ImGuiTableFlags.RowBg))
         {
             ImGui.TableSetupColumn("Pipeline");
-            foreach (var name in Performance.Gpu.Names)
+            var names = Performance.Gpu.Names;
+            for (var i = 0; i < names.Count; i++)
             {
-                ImGui.TableSetupColumn(name);
+                ImGui.TableSetupColumn(names[i]);
             }
             ImGui.TableHeadersRow();
 
@@ -234,10 +235,10 @@ internal sealed class MainScene : IScene, IDisposable
         ImGui.TableNextRow();
         ImGui.TableNextColumn();
         ImGui.TextUnformatted(label);
-        foreach (var statistics in pipeline)
+        for (var i = 0; i < pipeline.Length; i++)
         {
             ImGui.TableNextColumn();
-            ImGui.TextUnformatted(FormatBuffer.Format($"{selector(statistics):N0}"));
+            ImGui.TextUnformatted(FormatBuffer.Format($"{selector(pipeline[i]):N0}"));
         }
     }
 
