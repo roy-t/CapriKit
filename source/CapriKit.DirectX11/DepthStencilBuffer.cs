@@ -10,14 +10,23 @@ namespace CapriKit.DirectX11;
 
 public sealed class DepthStencilBuffer : IDepthStencilView
 {
+    private static Format DepthStencilFormat = Format.D32_Float;
+
     private readonly ID3D11Texture2D Texture;
     private readonly ID3D11DepthStencilView View;
     private readonly Device Device;
 
-    public DepthStencilBuffer(Device device, int width, int height, [CallerMemberName] string? caller = null, [CallerFilePath] string? callerFile = null, [CallerLineNumber] int callerLine = 0)
+    public DepthStencilBuffer(Device device, int width, int height, int sampleCount = 1,
+        [CallerMemberName] string? caller = null, [CallerFilePath] string? callerFile = null, [CallerLineNumber] int callerLine = 0)
     {
+        if (device.ID3D11Device.CheckMultisampleQualityLevels(DepthStencilFormat, (uint)sampleCount) == 0)
+        {
+            throw new Exception($"Device does not support MSAAx{sampleCount} for {DepthStencilFormat}");
+        }
+
         Device = device;
-        var textureDescription = new Texture2DDescription(Format.D32_Float, (uint)width, (uint)height, 1u, 1u, BindFlags.DepthStencil);
+        var textureDescription = new Texture2DDescription(DepthStencilFormat, (uint)width, (uint)height, 1u, 1u,
+            BindFlags.DepthStencil, sampleCount: (uint)sampleCount, sampleQuality: 0u);
         Texture = device.ID3D11Device.CreateTexture2D(in textureDescription);
         Texture.DebugName = DebugName.For(Texture, caller: caller, callerFile: callerFile, callerLine: callerLine);
 

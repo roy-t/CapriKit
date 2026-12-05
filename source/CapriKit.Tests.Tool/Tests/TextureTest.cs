@@ -102,10 +102,10 @@ internal sealed class TextureTest : ITestScreen
         context.PS.SetConstantBuffer(TextureShader.ConstantsRegister, ConstantBuffer);
 
         context.PS.SetShaderResource(TextureShader.Diffuse, Diffuse);
-        context.PS.SetSampler(TextureShader.DiffuseSampler, context.SamplerStates.LinearWrap);
+        context.PS.SetSampler(TextureShader.DiffuseSampler, context.SamplerStates.AnisotropicWrap);
 
         context.PS.SetShaderResource(TextureShader.Normal, Normal);
-        context.PS.SetSampler(TextureShader.NormalSampler, context.SamplerStates.LinearWrap);
+        context.PS.SetSampler(TextureShader.NormalSampler, context.SamplerStates.AnisotropicWrap);
 
         context.DrawIndexed(6);
     }
