@@ -2,6 +2,7 @@ using CapriKit.AssetPipeline;
 using CapriKit.DirectX11;
 using CapriKit.DirectX11.Contexts;
 using CapriKit.DirectX11.Debug;
+using CapriKit.DirectX11.PostProcessing;
 using CapriKit.Tests.Tool.Performance;
 using CapriKit.Win32;
 using CapriKit.Win32.Input;
@@ -19,13 +20,12 @@ internal sealed class GameLoop
     private readonly AssetManager AssetManager;
     private readonly PerformanceDataCollector Performance;
     private readonly RenderDoc? RenderDoc;
-
-    private DepthStencilBuffer depth;
+    private readonly FrameRenderer FrameRenderer;
 
     private IScene currentScene;
     private IScene? nextScene;
 
-    public GameLoop(Win32Window window, Keyboard keyboard, Device device, SwapChain swapChain, ImGuiController gui, AssetManager assetManager, PerformanceDataCollector performance, RenderDoc? renderDoc = null)
+    public GameLoop(Win32Window window, Keyboard keyboard, Device device, SwapChain swapChain, ImGuiController gui, AssetManager assetManager, PerformanceDataCollector performance, FrameRenderer frameRenderer, RenderDoc? renderDoc = null)
     {
         Window = window;
         Keyboard = keyboard;
@@ -35,10 +35,9 @@ internal sealed class GameLoop
         AssetManager = assetManager;
         currentScene = new DefaultScene();
         Performance = performance;
+        FrameRenderer = frameRenderer;
         RenderDoc = renderDoc;
         nextScene = null;
-
-        depth = new DepthStencilBuffer(device, swapChain.Width, swapChain.Height);
     }
 
     public void Run()
@@ -50,8 +49,8 @@ internal sealed class GameLoop
 
         var context = Device.ImmediateDeviceContext;
 
-        using var gpuProfiler = new GpuProfiler(Device, "Setup", "Scene", "Gui");
-        var cpuProfiler = new CpuProfiler("Setup", "Scene", "Gui", "Present");
+        using var gpuProfiler = new GpuProfiler(Device, "Setup", "Scene", "PostProcess", "Gui");
+        var cpuProfiler = new CpuProfiler("Setup", "Scene", "PostProcess", "Gui", "Present");
         while (running)
         {
             // CPU setup also includes switching scenes, starting the GUI frame and updating assets
@@ -71,10 +70,7 @@ internal sealed class GameLoop
             gpuProfiler.BeginFrame(context);
 
             // Set render output
-            SwapChain.Clear(context, depth);
-            context.OM.SetRenderTargetToBackBuffer(SwapChain, depth);
-            context.RS.SetViewport(SwapChain.Viewport);
-            context.RS.SetScissorRect(SwapChain.Viewport);
+            FrameRenderer.BeginScene(context);
             gpuProfiler.EndSection(context, 0); // Setup
             cpuProfiler.EndSection(0);
 
@@ -83,10 +79,15 @@ internal sealed class GameLoop
             gpuProfiler.EndSection(context, 1); // Scene
             cpuProfiler.EndSection(1);
 
-            // Draw GUI
-            Gui.Render(context);
-            gpuProfiler.EndSection(context, 2); // Gui
+            // Resolve the scene to the back buffer
+            FrameRenderer.EndScene(context, currentScene.PostProcess);
+            gpuProfiler.EndSection(context, 2); // PostProcess
             cpuProfiler.EndSection(2);
+
+            // Draw GUI, on top of the post-processed image so effects do not change it
+            Gui.Render(context);
+            gpuProfiler.EndSection(context, 3); // Gui
+            cpuProfiler.EndSection(3);
 
             // Present
             context.OM.UnsetRenderTargets();
@@ -105,7 +106,6 @@ internal sealed class GameLoop
             timespan = Stopwatch.GetElapsedTime(timestamp);
             timestamp = Stopwatch.GetTimestamp();
         }
-        depth.Dispose();
         currentScene.Dispose();
         AnalyzeRenderDocCaptures();
     }
@@ -135,9 +135,6 @@ internal sealed class GameLoop
         {
             SwapChain.Resize(Device, Window.Width, Window.Height);
             Gui.Resize(Window.Width, Window.Height);
-
-            depth.Dispose();
-            depth = new DepthStencilBuffer(Device, Window.Width, Window.Height);
         }
     }
 
@@ -159,6 +156,8 @@ internal sealed class GameLoop
 
 internal interface IScene : IDisposable
 {
+    IPostProcess? PostProcess => null;
+
     void Update(DeviceContext context, float elapsed);
 }
 

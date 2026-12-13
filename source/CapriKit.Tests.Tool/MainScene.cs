@@ -1,6 +1,7 @@
 using CapriKit.DirectX11;
 using CapriKit.DirectX11.Contexts;
 using CapriKit.DirectX11.Debug;
+using CapriKit.DirectX11.PostProcessing;
 using CapriKit.Strings;
 using CapriKit.Tests.Tool.Performance;
 using CapriKit.Tests.Tool.Tests.Framework;
@@ -33,6 +34,10 @@ internal sealed class MainScene : IScene, IDisposable
         FormatBuffer = new FormatBuffer();
     }
 
+    public IPostProcess? PostProcess => currentTestIndex >= 0 && currentTestIndex < Tests.Count
+        ? Tests[currentTestIndex].PostProcess
+        : null;
+
     public void Update(DeviceContext context, float elapsed)
     {
         UpdateMenu();
@@ -40,7 +45,9 @@ internal sealed class MainScene : IScene, IDisposable
         HandleInput();
         if (currentTestIndex >= 0 && currentTestIndex < Tests.Count)
         {
-            Tests[currentTestIndex].Render(context, elapsed);
+            var test = Tests[currentTestIndex];
+            test.Render(context, elapsed);
+            test.DrawGui();
         }
     }
     private void HandleInput()

@@ -33,7 +33,7 @@ public sealed class PixelShaderContext : DeviceContextPart
         ID3D11DeviceContext.PSSetShader(shader?.ID3D11PixelShader, null, 0);
     }
 
-    public void SetShaderResource(uint slot, IShaderResourceView resource)
+    public void SetShaderResource(uint slot, IShaderResourceView? resource)
     {
         if (resource == null)
         {

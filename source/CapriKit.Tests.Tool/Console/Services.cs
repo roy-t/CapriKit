@@ -34,17 +34,20 @@ internal static class Services
         services.AddDirectX11TextureTranscoders();
         services.AddDirectX11ModelTranscoders();
 
+        services.AddSingleton<FrameRenderer>();
         services.AddSingleton<GameLoop>();
         services.AddSingleton<LoadingScene>();
         services.AddSingleton<MainScene>();
         services.AddSingleton<TurnTableCamera>();
         services.AddSingleton<PerformanceDataCollector>();
         services.AddSingleton<Robot>();
+        services.AddBundle(nameof(Robot), Robot.CreateBundleFactory());
 
         services.AddTest<RenderInstancedModelTest, GenericModelTestBundle>(RenderInstancedModelTest.CreateBundleFactory());
         services.AddTest<RenderModelTest, GenericModelTestBundle>(RenderModelTest.CreateBundleFactory());
         services.AddTest<ShaderTest, ShaderTestBundle>(ShaderTest.CreateBundleFactory());
         services.AddTest<TextureTest, TextureTestBundle>(TextureTest.CreateBundleFactory());
+        services.AddTest<ToneMappingTest, ToneMappingTestBundle>(ToneMappingTest.CreateBundleFactory());
         services.AddTest<WindowStatesTest>();
 
         var provider = services.BuildServiceProvider(new ServiceProviderOptions

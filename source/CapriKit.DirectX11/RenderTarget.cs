@@ -29,10 +29,10 @@ public sealed class RenderTarget : IRenderTargetView, IShaderResourceView
         Texture.DebugName = DebugName.For(Texture, caller: caller, callerFile: callerFile, callerLine: callerLine);
 
         RenderTargetView = device.ID3D11Device.CreateRenderTargetView(Texture);
-        RenderTargetView.DebugName = DebugName.For(Texture, caller: caller, callerFile: callerFile, callerLine: callerLine);
+        RenderTargetView.DebugName = DebugName.For(RenderTargetView, caller: caller, callerFile: callerFile, callerLine: callerLine);
 
         ShaderResourceView = device.ID3D11Device.CreateShaderResourceView(Texture);
-        ShaderResourceView.DebugName = DebugName.For(Texture, caller: caller, callerFile: callerFile, callerLine: callerLine);
+        ShaderResourceView.DebugName = DebugName.For(ShaderResourceView, caller: caller, callerFile: callerFile, callerLine: callerLine);
 
         Width = width;
         Height = height;
@@ -42,6 +42,8 @@ public sealed class RenderTarget : IRenderTargetView, IShaderResourceView
     public int Width { get; }
     public int Height { get; }
     public int SampleCount { get; }
+
+    internal ID3D11Texture2D ID3D11Texture2D => Texture;
 
     ID3D11ShaderResourceView IShaderResourceView.ID3D11ShaderResourceView => ShaderResourceView;
 

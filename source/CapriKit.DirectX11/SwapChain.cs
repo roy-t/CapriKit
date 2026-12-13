@@ -8,7 +8,6 @@ using System.Drawing;
 using System.Runtime.InteropServices;
 using Vortice.Direct3D11;
 using Vortice.DXGI;
-using Vortice.Mathematics;
 
 namespace CapriKit.DirectX11;
 
@@ -45,16 +44,6 @@ public sealed class SwapChain : IRenderTargetView, IDisposable
     public bool AllowTearing { get; private set; }
 
     public float AspectRatio => Width / (float)Height;
-
-    /// <summary>
-    /// Clears the back buffer and depth stencil. Note: the default depth clear value is 0.0f, which is only suited for a ReverseZ buffer.
-    /// </summary>
-    public void Clear(DeviceContext context, IDepthStencilView depth, float clearValue = 0.0f)
-    {
-        var linear = Colors.CornflowerBlue.ToLinear();
-        context.ID3D11DeviceContext.ClearRenderTargetView(BackBufferView, linear);
-        context.ID3D11DeviceContext.ClearDepthStencilView(depth.ID3D11DepthStencilView, DepthStencilClearFlags.Depth, clearValue, 0);
-    }
 
     public void Resize(Device device, int width, int height)
     {
