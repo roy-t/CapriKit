@@ -31,6 +31,7 @@ public sealed class DisplayPass : IDisposable
     /// Draws <paramref name="input"/> multiplied by <paramref name="scale"/> to <paramref name="viewport"/> of
     /// <paramref name="output"/>. Leaves <paramref name="output"/> bound.
     /// </summary>
+    /// <param name="scale">For SDR: 1.0. For HDR: use the the SDR white level (in nits) divided by the HDR white level (in nits, 80 for scRGB).</param>
     public void Apply(DeviceContext context, RenderTarget input, IRenderTargetView output, Rectangle viewport, float scale)
     {
         context.OM.SetRenderTarget(output);
@@ -61,7 +62,7 @@ public sealed class DisplayPass : IDisposable
         public float Scale;
     }
 
-    private static readonly string ShaderSource = PostProcessPass.FullScreenTriangleSource + """
+    private static readonly string ShaderSource = FullScreenTriangleShader.Source + """
 
         Texture2D<float4> Input : register(t0);
 
