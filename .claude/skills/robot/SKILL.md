@@ -46,9 +46,9 @@ Look for available test scenes in the Tests folder. They are also registered in 
 ## What a run does
 
 1. Loads the scene's asset bundle (compiling assets if the cache is stale), then resolves the scene.
-2. Renders frames with a fixed `elapsed` of 1/60 s, so animation is deterministic and independent of the frame rate. VSync is on.
+2. Renders frames with a fixed `elapsed` of 1/60 s, so animation is deterministic and independent of the frame rate. VSync is on. Scenes render with 8x MSAA into a float (`R16G16B16A16_Float`) target, and every frame ends with a post-process pass that writes it to the back buffer (the scene's `PostProcess` effect, or a plain average of the samples).
 3. After `--warmup`, collects a CPU and a GPU sample every frame until both rolling windows are full (`PerformanceDataCollector.Capacity`, currently 512 frames).
-4. Takes an exact allocation measurement over the whole measurement, writes `Results.json`, reads back the last rendered frame to `BackBuffer.png` and `DepthBuffer.png` and exits. The last frame is never presented.
+4. Takes an exact allocation measurement over the whole measurement, writes `Results.json`, reads back the last rendered frame to `BackBuffer.png`, runs one extra post-process pass with the depth-visualization effect over the same frame for `DepthBuffer.png` and exits. The last frame is never presented.
 
 The camera of the model scenes starts at distance 5 on the +Z axis, looking at the origin.
 
@@ -72,14 +72,14 @@ All timing values are in milliseconds and summarize all `Frames` of the measurem
 | `BytesAllocatedPerFrame` | Average managed allocations per frame over the last second or less. |
 | `AllocatedBytes` | **Exact** managed allocations by all threads during the measurement. The best number to judge allocations, should be (close to) 0 for a steady-state render loop. Covers a few frames more than `Frames`. |
 
-Sections: the robot currently profiles a single section `Scene`, so `Total` and `Scene` are (almost) identical. To profile parts of a scene separately, the profilers in `Robot.cs` would need extra sections and the scene would need to call `EndSection`; that is a code change to discuss with the user first.
+Sections: the robot profiles `Setup` (clearing and binding the scene targets), `Scene` (the test's `Render`) and `PostProcess` (the full-screen pass, width × height pixel-shader invocations). To profile parts of a scene separately, the profilers in `Robot.cs` would need extra sections and the scene would need to call `EndSection`; that is a code change to discuss with the user first.
 
 ### BackBuffer.png
 
 The final color image, sRGB, opaque, 1024x1024. Read it with the Read tool to inspect it.
 ### DepthBuffer.png
 
-Grayscale visualization of the reverse-Z depth buffer: black is cleared/far, geometry is mapped from 32 (farthest) to 255 (nearest). The range is stretched per image, so shades cannot be compared between runs, only shapes. Scenes that do not use a depth state (like `ShaderTest`) produce a black image.
+RGBA visualization of the reverse-Z depth buffer, averaged over the MSAA samples: black is cleared/far, geometry runs from white at the near plane (0.01) to grey (about 99/255) at a distance of 10 or more. The range is fixed, so shades can be compared between runs. Scenes that do not use a depth state (like `ShaderTest`) produce a black image.
 
 ## Failures
 
@@ -115,5 +115,6 @@ When no scene exercises the code you need to measure or validate, add one. This 
 2. If the scene needs assets, define a bundle record and a static `CreateBundleFactory()` that requests them with `AssetBundleBuilder`, and inject the bundle with `[FromKeyedServices(nameof(YourTest))]`.
 3. New assets go in `source/CapriKit.AssetLibrary/Assets`. Its generators create strongly typed handles: shaders become classes such as `ModelShader` with `Path`, `Vs`, `Ps`, constant buffer structs and input element descriptions; other files get handles in `CapriKit.AssetHandles` (e.g. `CapriKit.AssetHandles.Models.Parts.blend`).
 4. Register the scene in `Services.Build` with `services.AddTest<YourTest>()` or `services.AddTest<YourTest, YourBundle>(YourTest.CreateBundleFactory())`. The `<TEST_CLASS>` argument is the class name.
-5. Do not use ImGui in a scene meant for the robot, and keep the scene deterministic: derive animation from the `elapsed` parameter, not from wall-clock time or input.
-6. Run it in Debug first to validate, then in Release to measure.
+5. Do not use ImGui in a scene meant for the robot, unless it is behind an `ImGui.GetCurrentContext() != IntPtr.Zero` check like in `ToneMappingTest`: robot mode has no ImGui context. Keep the scene deterministic: derive animation from the `elapsed` parameter, not from wall-clock time or input.
+6. To change how the scene is resolved to the back buffer (e.g. tone mapping), return an `IPostProcess` from the optional `PostProcess` member. Its pixel shader must follow the binding contract documented on `IPostProcess`.
+7. Run it in Debug first to validate, then in Release to measure.

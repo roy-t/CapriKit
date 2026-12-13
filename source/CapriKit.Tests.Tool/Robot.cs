@@ -1,6 +1,8 @@
+using CapriKit.AssetLibrary.Shaders;
 using CapriKit.AssetPipeline;
 using CapriKit.DirectX11;
 using CapriKit.DirectX11.Debug;
+using CapriKit.DirectX11.Resources.Shaders;
 using CapriKit.Tests.Tool.Console;
 using CapriKit.Tests.Tool.Performance;
 using CapriKit.Tests.Tool.Tests.Framework;
@@ -12,17 +14,30 @@ using System.Diagnostics;
 
 namespace CapriKit.Tests.Tool;
 
+internal sealed record RobotBundle(IPixelShader DepthVisualizationShader);
+
 internal sealed partial class Robot
 {
+    public static Func<AssetManager, AssetBundle<RobotBundle>> CreateBundleFactory()
+    {
+        return assetManager =>
+        {
+            var builder = new AssetBundleBuilder<RobotBundle>(assetManager);
+            var depth = builder.Request<IPixelShader>(new AssetId(DepthVisualizationShader.Path, DepthVisualizationShader.Ps));
+            return builder.Build(r => new RobotBundle(r.Get(depth)));
+        };
+    }
+
     private readonly IServiceProvider Provider;
     private readonly ILogger<Robot> Logger;
 
     private readonly AssetManager AssetManager;
     private readonly Device Device;
     private readonly SwapChain SwapChain;
+    private readonly FrameRenderer FrameRenderer;
 
     public Robot(ILoggerFactory logger, IServiceProvider provider, AssetManager assetManager,
-        Device device, SwapChain swapChain)
+        Device device, SwapChain swapChain, FrameRenderer frameRenderer)
     {
         Logger = logger.CreateLogger<Robot>();
         Provider = provider;
@@ -30,31 +45,25 @@ internal sealed partial class Robot
         AssetManager = assetManager;
         Device = device;
         SwapChain = swapChain;
+        FrameRenderer = frameRenderer;
     }
 
 
     public void Run(AutomatedSettings settings)
     {
-        // Tests without assets have no bundle
-        if (Provider.GetKeyedService<AssetBundle>(settings.TestClass) is { } bundle)
-        {
-            while (!bundle.LoadingComplete)
-            {
-                LogLoadingAssets(Logger, settings.TestClass, bundle.Loaded, bundle.Total);
-                AssetManager.Update();
-                Thread.Sleep(100);
-            }
-        }
+        WaitForBundle(nameof(Robot));
+        WaitForBundle(settings.TestClass);
 
+        var robotBundle = Provider.GetRequiredKeyedService<RobotBundle>(nameof(Robot));
         var test = Provider.GetRequiredKeyedService<ITestScreen>(settings.TestClass);
         var start = Stopwatch.GetTimestamp();
 
         var context = Device.ImmediateDeviceContext;
-        using var depth = new DepthStencilBuffer(Device, SwapChain.Width, SwapChain.Height);
+        using var depthVisualization = new DepthVisualization(Device, robotBundle.DepthVisualizationShader, near: 0.01f, maxDistance: 10.0f);
 
         var collector = new PerformanceDataCollector();
-        using var gpuProfiler = new GpuProfiler(Device, "Scene");
-        var cpuProfiler = new CpuProfiler("Scene");
+        using var gpuProfiler = new GpuProfiler(Device, "Setup", "Scene", "PostProcess");
+        var cpuProfiler = new CpuProfiler("Setup", "Scene", "PostProcess");
 
         var isMeasuring = false;
         var allocatedAtStart = 0L;
@@ -71,16 +80,18 @@ internal sealed partial class Robot
             cpuProfiler.BeginFrame();
             gpuProfiler.BeginFrame(context);
 
-            SwapChain.Clear(context, depth);
-            context.OM.SetRenderTargetToBackBuffer(SwapChain, depth);
-            context.RS.SetViewport(SwapChain.Viewport);
-            context.RS.SetScissorRect(SwapChain.Viewport);
+            FrameRenderer.BeginScene(context);
+            gpuProfiler.EndSection(context, 0); // Setup
+            cpuProfiler.EndSection(0);
 
             test.Render(context, 1.0f / 60.0f);
+            gpuProfiler.EndSection(context, 1); // Scene
+            cpuProfiler.EndSection(1);
 
+            FrameRenderer.EndScene(context, test.PostProcess);
             context.OM.UnsetRenderTargets();
 
-            cpuProfiler.EndFrame();
+            cpuProfiler.EndFrame(); // PostProcess
             var hasGpuResults = gpuProfiler.EndFrame(context);
 
             // Also collect during warm-up, so the lazy initialization in the collector (and the BCL code it uses)
@@ -99,8 +110,12 @@ internal sealed partial class Robot
                 var backBufferData = SwapChain.ReadBackBuffer(context);
                 WriteColor(Path.Join(settings.ResultsDirectory, "BackBuffer.png"), backBufferData, SwapChain.Width, SwapChain.Height);
 
-                var depthData = depth.ReadDepth(context);
-                WriteDepth(Path.Join(settings.ResultsDirectory, "DepthBuffer.png"), depthData, SwapChain.Width, SwapChain.Height);
+                // The scene targets still hold the measured frame, so the depth image shows the same frame as the back buffer
+                FrameRenderer.EndScene(context, depthVisualization);
+                context.OM.UnsetRenderTargets();
+                Device.LogMessages();
+                var depthData = SwapChain.ReadBackBuffer(context);
+                WriteColor(Path.Join(settings.ResultsDirectory, "DepthBuffer.png"), depthData, SwapChain.Width, SwapChain.Height);
 
                 return;
             }
@@ -115,23 +130,19 @@ internal sealed partial class Robot
         new ImageWriter().WritePng(rgba, width, height, ColorComponents.RedGreenBlueAlpha, stream);
     }
 
-    private static void WriteDepth(string path, float[] depth, int width, int height)
+    private void WaitForBundle(string key)
     {
-        // Reverse-Z: 0 = far/cleared, 1 = near. Raw values bunch up near 0, so stretch the occupied range.
-        float min = float.MaxValue, max = float.MinValue;
-        foreach (var d in depth) { if (d > 0) { min = Math.Min(min, d); max = Math.Max(max, d); } }
-        var range = Math.Max(max - min, float.Epsilon);
-
-        var gray = new byte[depth.Length];
-        for (var i = 0; i < depth.Length; i++)
+        // Tests without assets have no bundle
+        if (Provider.GetKeyedService<AssetBundle>(key) is { } bundle)
         {
-            gray[i] = depth[i] > 0 ? (byte)(32 + 223 * (depth[i] - min) / range) : (byte)0; // background black, geometry 32..255
+            while (!bundle.LoadingComplete)
+            {
+                LogLoadingAssets(Logger, key, bundle.Loaded, bundle.Total);
+                AssetManager.Update();
+                Thread.Sleep(100);
+            }
         }
-
-        using var stream = File.Create(path);
-        new ImageWriter().WritePng(gray, width, height, ColorComponents.Grey, stream);
     }
-
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Loading asset bundle for {className} {completed}/{total}")]
     private static partial void LogLoadingAssets(ILogger logger, string className, int completed, int total);
