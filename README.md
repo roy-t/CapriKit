@@ -29,18 +29,7 @@ With CapriKit I try to organize what I write in a more reusable set of libraries
 I greatly enjoy the craft of programming but I make some use of AI tools for chores, maintenance and prototyping, for more information see: [Responsible use of AI](RESPONSIBLE_USE_OF_AI.md).
 
 ## Packages
-Each library is published as a separate NuGet package. All packages share one version number, always reference CapriKit packages with the same version, for example:
-
-```xml
-<PackageVersion Include="CapriKit.DirectX11" Version="$(CapriKitVersion)" />
-<PackageVersion Include="CapriKit.Generators.HLSL" Version="$(CapriKitVersion)" />
-```
-
-The source generators are separate packages that are not a dependency of any library:
-- `CapriKit.Generators.HLSL` generates structs, input element descriptions and entry point information for HLSL shaders, use it with `CapriKit.DirectX11`.
-- `CapriKit.Generators.AssetHandles` generates constants with the relative path to asset files, use it with `CapriKit.AssetPipeline`.
-
-Packages are published by the `Publish` workflow after the `Unit Tests` workflow succeeds on `main` and the deployment to the `production` environment is approved. Versions that already exist on NuGet are skipped.
+Each library is published as a separate NuGet package. All packages share one version number. Until there is a 1.0.0 release NuGet packages will only be released sparingly and without any guarantees.
 
 ## How to Build, Run, Test and Lint
 In general you can use the standard .net commands. For example, when using PowerShell. 
