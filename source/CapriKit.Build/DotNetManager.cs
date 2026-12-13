@@ -39,8 +39,7 @@ public static class DotNetManager
         argumentList.Add(path);
         argumentList.Add("--no-restore");
         argumentList.Add("--no-build");
-        argumentList.Add("--include-symbols");
-        argumentList.Add("--include-source");
+        // Symbol packages are configured in Directory.Build.props, --include-symbols would override the generators that disable them
         argumentList.Add("--configuration");
         argumentList.Add(configuration);
         AppendLogArguments(argumentList);

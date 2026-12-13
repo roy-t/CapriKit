@@ -23,6 +23,28 @@ Decisions are in [egm_lite_alternatives.md](egm_lite_alternatives.md):
   glob `CapriKit.*`.
 - [x] GitHub environment `production` with the user as required reviewer.
 - [x] Secret `NUGET_USER` (nuget.org profile name) on the `production` environment.
+- [x] Review fix [3]: the `production` environment only allows deployments from `main`
+  (Deployment branches and tags). Without it, a manual run on a branch could change
+  `publish.yml` and publish that branch's code after one approval.
+
+## Review fixes (diff review 1)
+
+- [x] [1] [DotNetManager.cs](../../source/CapriKit.Build/DotNetManager.cs#L42-L43): remove
+  `--include-symbols` and `--include-source` from `Pack`. On the command line,
+  `--include-symbols` overrides `IncludeSymbols=false` of the generators, so
+  `CapriKit.Meta release` failed with NU5017 (reproduced). The build props now decide on
+  symbols.
+- [x] [2] [publish.yml](../../.github/workflows/publish.yml): add
+  `concurrency: { group: publish, cancel-in-progress: false }` to the `push` job, so a newer
+  run cancels an older run that is still pending, and a running push is never interrupted.
+- [x] [4] [publish.yml:5](../../.github/workflows/publish.yml#L5): correct the comment. A
+  manual run uses the file and code of the selected branch; only `workflow_run` always uses
+  the file on `main`.
+- [x] Verification: the solution builds; `dotnet pack` with the flags `DotNetManager.Pack`
+  passes now (`--no-restore --no-build --configuration Release`) succeeds for the generators.
+  Result: Release build has 0 errors; pack exit code 0 with 16 `.nupkg` and 13 `.snupkg`;
+  `dotnet format --verify-no-changes` is clean for CapriKit.Build. The YAML was not linted
+  locally (no YAML tool available); GitHub validates it on push.
 
 ## Changes
 
@@ -117,10 +139,21 @@ Decisions are in [egm_lite_alternatives.md](egm_lite_alternatives.md):
 - Verified: SDK pack honors `Pack`/`PackagePath`/`PackageCopyToOutput` metadata on
   `AdditionalFiles` items, the AssetLibrary package contains all 13 files with
   `copyToOutput="true"`.
+- `[⚠️ UNVERIFIED]` Whether a job waiting for environment approval counts as pending for
+  `concurrency`, so that a newer run cancels it. `[⏳ ACK]` test after merging: push twice
+  to `main` in quick succession; only the newest Publish run may remain waiting.
 - `[⏳ ACK]` Required reviewers on an environment are free only for public repositories;
   CapriKit is assumed to be public. The user has already configured the environment.
 - `[⏳ ACK]` The generators are built against Roslyn 5.9.0. An older Visual Studio compiler
   may skip them with CS9057; the .NET 11 SDK has a new enough compiler.
+
+## Accepted CONTEST rationales
+
+- Diff review 1, [5]: the "Setup .NET" step in the `push` job stays. Without it the job
+  depends on the `ubuntu-latest` image shipping a .NET SDK. `actions/setup-dotnet` is
+  GitHub's own action and adds no meaningful risk next to the id-token.
+- Diff review 1, part of [2]: `--skip-duplicate` stays. `dotnet nuget push` logs every
+  skipped package, so a publish that pushed nothing is visible in the job log.
 
 ## Pre-review exclusions (agreed during critique)
 
@@ -128,7 +161,7 @@ Decisions are in [egm_lite_alternatives.md](egm_lite_alternatives.md):
   shared version is kept (Q1).
 - Exact dependency versions (`[x]`): minimum versions are acceptable before 1.0.0 (Q4).
 - `ReleaseCommand` in CapriKit.Meta stays unchanged, a known duplicate of the workflow
-  (Q7b). Its old-format `--include-symbols` in `DotNetManager.Pack` is not changed either.
+  (Q7b). (`DotNetManager.Pack` is changed after all, see review fix [1].)
 - The bug in `BumpCommand` where build metadata is only applied when `Prerelease` is set is
   out of scope.
 - `CapriKit.Build` and `CapriKit.AssetLibrary` are published packages; Meta, Benchmarks,
