@@ -21,11 +21,12 @@ internal sealed class GameLoop
     private readonly PerformanceDataCollector Performance;
     private readonly RenderDoc? RenderDoc;
     private readonly FrameRenderer FrameRenderer;
+    private readonly DisplaySettings DisplaySettings;
 
     private IScene currentScene;
     private IScene? nextScene;
 
-    public GameLoop(Win32Window window, Keyboard keyboard, Device device, SwapChain swapChain, ImGuiController gui, AssetManager assetManager, PerformanceDataCollector performance, FrameRenderer frameRenderer, RenderDoc? renderDoc = null)
+    public GameLoop(Win32Window window, Keyboard keyboard, Device device, SwapChain swapChain, ImGuiController gui, AssetManager assetManager, PerformanceDataCollector performance, FrameRenderer frameRenderer, DisplaySettings displaySettings, RenderDoc? renderDoc = null)
     {
         Window = window;
         Keyboard = keyboard;
@@ -36,6 +37,7 @@ internal sealed class GameLoop
         currentScene = new DefaultScene();
         Performance = performance;
         FrameRenderer = frameRenderer;
+        DisplaySettings = displaySettings;
         RenderDoc = renderDoc;
         nextScene = null;
     }
@@ -49,8 +51,8 @@ internal sealed class GameLoop
 
         var context = Device.ImmediateDeviceContext;
 
-        using var gpuProfiler = new GpuProfiler(Device, "Setup", "Scene", "PostProcess", "Gui");
-        var cpuProfiler = new CpuProfiler("Setup", "Scene", "PostProcess", "Gui", "Present");
+        using var gpuProfiler = new GpuProfiler(Device, "Setup", "Scene", "PostProcess", "Gui", "Display");
+        var cpuProfiler = new CpuProfiler("Setup", "Scene", "PostProcess", "Gui", "Display", "Present");
         while (running)
         {
             // CPU setup also includes switching scenes, starting the GUI frame and updating assets
@@ -89,6 +91,11 @@ internal sealed class GameLoop
             gpuProfiler.EndSection(context, 3); // Gui
             cpuProfiler.EndSection(3);
 
+            // Convert the final image for the display
+            FrameRenderer.Display(context);
+            gpuProfiler.EndSection(context, 4); // Display
+            cpuProfiler.EndSection(4);
+
             // Present
             context.OM.UnsetRenderTargets();
             if (gpuProfiler.EndFrame(context))
@@ -101,6 +108,7 @@ internal sealed class GameLoop
 
             // Bookkeeping
             HandleResize();
+            DisplaySettings.Update();
             running &= HandleInput();
             running &= Win32Application.PumpMessages();
             timespan = Stopwatch.GetElapsedTime(timestamp);

@@ -62,8 +62,8 @@ internal sealed partial class Robot
         using var depthVisualization = new DepthVisualization(Device, robotBundle.DepthVisualizationShader, near: 0.01f, maxDistance: 10.0f);
 
         var collector = new PerformanceDataCollector();
-        using var gpuProfiler = new GpuProfiler(Device, "Setup", "Scene", "PostProcess");
-        var cpuProfiler = new CpuProfiler("Setup", "Scene", "PostProcess");
+        using var gpuProfiler = new GpuProfiler(Device, "Setup", "Scene", "PostProcess", "Display");
+        var cpuProfiler = new CpuProfiler("Setup", "Scene", "PostProcess", "Display");
 
         var isMeasuring = false;
         var allocatedAtStart = 0L;
@@ -89,9 +89,14 @@ internal sealed partial class Robot
             cpuProfiler.EndSection(1);
 
             FrameRenderer.EndScene(context, test.PostProcess);
+            gpuProfiler.EndSection(context, 2); // PostProcess
+            cpuProfiler.EndSection(2);
+
+            // The robot never updates the DisplaySettings, so the swap chain stays SDR and the back buffer can be read
+            FrameRenderer.Display(context);
             context.OM.UnsetRenderTargets();
 
-            cpuProfiler.EndFrame(); // PostProcess
+            cpuProfiler.EndFrame(); // Display
             var hasGpuResults = gpuProfiler.EndFrame(context);
 
             // Also collect during warm-up, so the lazy initialization in the collector (and the BCL code it uses)
@@ -112,6 +117,7 @@ internal sealed partial class Robot
 
                 // The scene targets still hold the measured frame, so the depth image shows the same frame as the back buffer
                 FrameRenderer.EndScene(context, depthVisualization);
+                FrameRenderer.Display(context);
                 context.OM.UnsetRenderTargets();
                 Device.LogMessages();
                 var depthData = SwapChain.ReadBackBuffer(context);

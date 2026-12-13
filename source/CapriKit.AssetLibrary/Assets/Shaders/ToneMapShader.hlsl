@@ -6,16 +6,20 @@ Texture2DMS<float4> SceneColor : register(t0);
 cbuffer Constants : register(b0)
 {
     uint Method; // 0 = Off, 1 = Reinhard, 2 = ACES, matches ToneMapMethod in CapriKit.Tests.Tool
-    float3 Padding;
+    float Headroom; // The brightest value the display can show, relative to SDR white (1.0)
+    float2 Padding;
 };
 
+// Maps [0, inf) to [0, Headroom), so highlights use the extra range of an HDR display.
+// Equal to the classic c / (1 + c) when Headroom is 1.
 float3 Reinhard(float3 c)
 {
-    return c / (1.0f + c);
+    return c / (1.0f + c / Headroom);
 }
 
 // Krzysztof Narkowicz, "ACES Filmic Tone Mapping Curve" (2016).
 // The input is pre-exposed by 0.6 to match the reference ACES curve, as in the post.
+// This fit always maps to [0, 1], so it ignores Headroom and looks like SDR on an HDR display.
 float3 Aces(float3 c)
 {
     c *= 0.6f;

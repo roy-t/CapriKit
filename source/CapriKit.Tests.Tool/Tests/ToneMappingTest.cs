@@ -48,7 +48,7 @@ internal sealed class ToneMappingTest : ITestScreen
     private readonly ushort[] Indices;
     private bool isDirty;
 
-    public ToneMappingTest(Device device, [FromKeyedServices(nameof(ToneMappingTest))] ToneMappingTestBundle bundle)
+    public ToneMappingTest(Device device, DisplaySettings displaySettings, [FromKeyedServices(nameof(ToneMappingTest))] ToneMappingTestBundle bundle)
     {
         VertexShader = bundle.VertexShader;
         PixelShader = bundle.PixelShader;
@@ -56,7 +56,7 @@ internal sealed class ToneMappingTest : ITestScreen
         VertexBuffer = new VertexBuffer<VsInput>(device);
         IndexBuffer = IndexBuffers.CreateU16(device);
         ConstantBuffer = new ConstantBuffer<Constants>(device);
-        ToneMapping = new ToneMapping(device, bundle.ToneMapPixelShader);
+        ToneMapping = new ToneMapping(device, bundle.ToneMapPixelShader, displaySettings);
 
         Vector4[] colors = [new(1, 1, 1, 0), new(1, 0, 0, 0), new(0, 1, 0, 0), new(0, 0, 1, 0)];
         Vertices = new VsInput[colors.Length * 4];

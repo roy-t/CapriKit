@@ -59,15 +59,18 @@ public sealed class PostProcessPass : IDisposable
         VertexShader.Dispose();
     }
 
-    private static readonly string ShaderSource = """
-        Texture2DMS<float4> SceneColor : register(t0);
-
+    internal const string FullScreenTriangleSource = """
         float4 VS(uint id : SV_VertexID) : SV_POSITION
         {
             // Vertices (-1, 1), (3, 1) and (-1, -3) form one triangle that covers the whole viewport
             float2 uv = float2((id << 1) & 2, id & 2);
             return float4(uv.x * 2.0f - 1.0f, 1.0f - uv.y * 2.0f, 0.0f, 1.0f);
         }
+        """;
+
+    private static readonly string ShaderSource = FullScreenTriangleSource + """
+
+        Texture2DMS<float4> SceneColor : register(t0);
 
         float4 PS(float4 position : SV_POSITION) : SV_Target
         {

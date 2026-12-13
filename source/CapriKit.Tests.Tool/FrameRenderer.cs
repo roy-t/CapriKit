@@ -7,8 +7,9 @@ using Vortice.Mathematics;
 namespace CapriKit.Tests.Tool;
 
 /// <summary>
-/// Owns the multisampled scene targets and the post-process pass that resolves them to the back buffer.
-/// Scenes draw between <see cref="BeginScene"/> and <see cref="EndScene"/>.
+/// Owns the multisampled scene targets, the display target and the passes between them and the back buffer.
+/// Scenes draw between <see cref="BeginScene"/> and <see cref="EndScene"/>, overlays such as the GUI draw between
+/// <see cref="EndScene"/> and <see cref="Display"/>.
 /// </summary>
 internal sealed class FrameRenderer : IDisposable
 {
@@ -16,17 +17,22 @@ internal sealed class FrameRenderer : IDisposable
 
     private readonly Device Device;
     private readonly SwapChain SwapChain;
+    private readonly DisplaySettings DisplaySettings;
     private readonly PostProcessPass Pass;
+    private readonly DisplayPass DisplayPass;
 
     private RenderTarget color;
     private DepthStencilBuffer depth;
+    private RenderTarget display;
 
-    public FrameRenderer(Device device, SwapChain swapChain)
+    public FrameRenderer(Device device, SwapChain swapChain, DisplaySettings displaySettings)
     {
         Device = device;
         SwapChain = swapChain;
+        DisplaySettings = displaySettings;
         Pass = new PostProcessPass(device);
-        (color, depth) = CreateTargets(swapChain.Width, swapChain.Height);
+        DisplayPass = new DisplayPass(device);
+        (color, depth, display) = CreateTargets(swapChain.Width, swapChain.Height);
     }
 
     /// <summary>
@@ -38,7 +44,8 @@ internal sealed class FrameRenderer : IDisposable
         {
             color.Dispose();
             depth.Dispose();
-            (color, depth) = CreateTargets(SwapChain.Width, SwapChain.Height);
+            display.Dispose();
+            (color, depth, display) = CreateTargets(SwapChain.Width, SwapChain.Height);
         }
 
         var clearColor = Colors.CornflowerBlue.ToLinear();
@@ -51,24 +58,36 @@ internal sealed class FrameRenderer : IDisposable
     }
 
     /// <summary>
-    /// Draws the scene targets to the back buffer through <paramref name="effect"/>, or the default effect when null.
-    /// Can be called again before the next <see cref="BeginScene"/> to show the same frame through another effect.
+    /// Draws the scene targets to the display target through <paramref name="effect"/>, or the default effect when
+    /// null, and leaves the display target bound. Can be called again before the next <see cref="BeginScene"/> to show
+    /// the same frame through another effect.
     /// </summary>
     public void EndScene(DeviceContext context, IPostProcess? effect = null)
     {
-        Pass.Apply(context, color, depth, SwapChain, SwapChain.Viewport, effect);
+        Pass.Apply(context, color, depth, display, SwapChain.Viewport, effect);
     }
 
-    private (RenderTarget, DepthStencilBuffer) CreateTargets(int width, int height)
+    /// <summary>
+    /// Copies the display target to the back buffer, converting it for an SDR or HDR display.
+    /// </summary>
+    public void Display(DeviceContext context)
+    {
+        DisplayPass.Apply(context, display, SwapChain, SwapChain.Viewport, DisplaySettings.OutputScale);
+    }
+
+    private (RenderTarget, DepthStencilBuffer, RenderTarget) CreateTargets(int width, int height)
     {
         return (new RenderTarget(Device, width, height, TextureFormat.R16G16B16A16_FLOAT, SampleCount),
-                new DepthStencilBuffer(Device, width, height, SampleCount));
+                new DepthStencilBuffer(Device, width, height, SampleCount),
+                new RenderTarget(Device, width, height, TextureFormat.R16G16B16A16_FLOAT));
     }
 
     public void Dispose()
     {
+        display.Dispose();
         depth.Dispose();
         color.Dispose();
+        DisplayPass.Dispose();
         Pass.Dispose();
     }
 }

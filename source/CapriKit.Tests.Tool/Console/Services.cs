@@ -34,6 +34,7 @@ internal static class Services
         services.AddDirectX11TextureTranscoders();
         services.AddDirectX11ModelTranscoders();
 
+        services.AddSingleton<DisplaySettings>();
         services.AddSingleton<FrameRenderer>();
         services.AddSingleton<GameLoop>();
         services.AddSingleton<LoadingScene>();
