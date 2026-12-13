@@ -156,9 +156,6 @@ internal sealed class GameLoop
 
 internal interface IScene : IDisposable
 {
-    /// <summary>
-    /// The effect that resolves this scene, null for the default. The scene owns the effect it returns.
-    /// </summary>
     IPostProcess? PostProcess => null;
 
     void Update(DeviceContext context, float elapsed);
