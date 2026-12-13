@@ -45,7 +45,9 @@ internal sealed class MainScene : IScene, IDisposable
         HandleInput();
         if (currentTestIndex >= 0 && currentTestIndex < Tests.Count)
         {
-            Tests[currentTestIndex].Render(context, elapsed);
+            var test = Tests[currentTestIndex];
+            test.Render(context, elapsed);
+            test.DrawGui();
         }
     }
     private void HandleInput()

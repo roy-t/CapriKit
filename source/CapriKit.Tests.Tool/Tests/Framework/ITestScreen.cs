@@ -13,4 +13,6 @@ internal interface ITestScreen : IDisposable
     public IPostProcess? PostProcess => null;
 
     public void Render(DeviceContext context, float elapsed);
+
+    public void DrawGui() { }
 }

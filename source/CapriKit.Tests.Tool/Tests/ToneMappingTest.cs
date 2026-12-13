@@ -94,15 +94,9 @@ internal sealed class ToneMappingTest : ITestScreen
         context.VS.SetConstantBuffer(BasicShader.ConstantsRegister, ConstantBuffer);
 
         context.DrawIndexed((uint)Indices.Length);
-
-        // Robot mode never creates an ImGui context
-        if (ImGui.GetCurrentContext() != IntPtr.Zero)
-        {
-            UpdateGui();
-        }
     }
 
-    private void UpdateGui()
+    public void DrawGui()
     {
         if (ImGui.Begin("Tone Mapping"))
         {
