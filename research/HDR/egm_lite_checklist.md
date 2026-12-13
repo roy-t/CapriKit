@@ -72,7 +72,7 @@ change is the untracked `research/HDR/`, which holds this session's own artifact
   - **`public bool IsHdr { get; }` and `public void SetHdr(bool hdr)`.**
     - `SetHdr` is a no-op when nothing changes.
     - Otherwise it disposes the RTV, calls `ResizeBuffers` with the other format and the same flags, calls
-      `CheckColorSpaceSupport` and `SetColorSpace1` through `IDXGISwapChain3`, and recreates the RTV.
+      `SetColorSpace1` through `IDXGISwapChain3`, and recreates the RTV.
     - Only call it while no render target is bound, between frames.
   - **`Resize`.** Lines 48-63 keep the current format.
   - **`ReadBackBuffer`.** Lines 83-89 throw `InvalidOperationException` when `IsHdr`, because the pixels are not RGBA8.
@@ -193,8 +193,8 @@ change is the untracked `research/HDR/`, which holds this session's own artifact
   - Return `float?`, where `null` means the monitor was not found.
 - [x] **[2] `SwapChain.RefreshOutput`.** When the monitor is not found in DXGI, or its SDR white level is unknown, keep
   retrying every frame until both are found.
-- [x] **[3] `SwapChain.SetHdr`.** Only switch to HDR when `CheckColorSpaceSupport(RgbFullG10NoneP709)` reports
-  `Present`. Otherwise stay in SDR.
+- [x] **[3] `SwapChain.SetHdr`.** ~~Only switch to HDR when `CheckColorSpaceSupport(RgbFullG10NoneP709)` reports
+  `Present`. Otherwise stay in SDR.~~ Reverted, see the review fix notes.
 - [x] **[4] `DisplayConfigurationTests`.** Assert that the result is not null, then check the range.
 - [x] **[5] `imgui.ini`.** Run `git rm --cached imgui.ini` and add `imgui.ini` to `.gitignore`.
 - [x] **[6] `SwapChain.Resize`.** Remove the unused `device` parameter and update `GameLoop`.
@@ -226,10 +226,10 @@ change is the untracked `research/HDR/`, which holds this session's own artifact
   format-switch assumption, but not by eye.
 
 - **Review fixes.**
-  - Vortice's `CheckColorSpaceSupport` returns the flags directly (and throws on failure), so there is no `Result`
-    that could be ignored.
-  - `SetHdr` only checks support when it is about to switch to HDR. The check creates a COM wrapper, so it must not run
-    every frame.
+  - Fix [3] was reverted. `CheckColorSpaceSupport` answers for the current back buffer format, so before the switch
+    (still `R8G8B8A8_UNorm`) it returns `None` for scRGB and HDR never turned on. `SetHdr` no longer checks: it is only
+    called with `true` when Windows reports HDR for the monitor, and `SetColorSpace1` throws on failure, so an
+    unsupported color space is not silently ignored.
   - An unresolved output is read again every frame using the current factory. A new factory is created only when the
     old one is stale. `RefreshOutput` returns true only when `Output` actually changed, so the sliders do not reset
     while retrying.

@@ -112,7 +112,7 @@ public sealed class SwapChain : IRenderTargetView, IDisposable
     /// </summary>
     public void SetHdr(bool hdr)
     {
-        if (hdr == IsHdr || (hdr && !SupportsHdrPresent()))
+        if (hdr == IsHdr)
         {
             return;
         }
@@ -175,18 +175,6 @@ public sealed class SwapChain : IRenderTargetView, IDisposable
         swapChain3.SetColorSpace1(IsHdr ? HdrColorSpace : SdrColorSpace);
 
         CreateBackBuffer(Device);
-    }
-
-    private bool SupportsHdrPresent()
-    {
-        using var swapChain3 = IDXGISwapChain.QueryInterfaceOrNull<IDXGISwapChain3>();
-        if (swapChain3 == null)
-        {
-            return false;
-        }
-
-        var support = swapChain3.CheckColorSpaceSupport(HdrColorSpace);
-        return (support & SwapChainColorSpaceSupportFlags.Present) != 0;
     }
 
     [MemberNotNull(nameof(BackBufferView))]
