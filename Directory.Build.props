@@ -38,6 +38,8 @@
     <RepositoryType>git</RepositoryType>
     <PackageTags>gamedev, gamedevelopment, utilities, vectors, matrix, numerics, path, curve, io</PackageTags>
     <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>    
   </PropertyGroup>
 

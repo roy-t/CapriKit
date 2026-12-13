@@ -28,6 +28,9 @@ With CapriKit I try to organize what I write in a more reusable set of libraries
 
 I greatly enjoy the craft of programming but I make some use of AI tools for chores, maintenance and prototyping, for more information see: [Responsible use of AI](RESPONSIBLE_USE_OF_AI.md).
 
+## Packages
+Each library is published as a separate NuGet package. All packages share one version number. Until there is a 1.0.0 release NuGet packages will only be released sparingly and without any guarantees.
+
 ## How to Build, Run, Test and Lint
 In general you can use the standard .net commands. For example, when using PowerShell. 
 

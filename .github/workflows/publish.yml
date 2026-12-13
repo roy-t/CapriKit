@@ -1,0 +1,87 @@
+name: Publish
+
+# Runs after "Unit Tests" succeeds for a push to main, the push job then waits for approval of the production environment.
+# A manual run only packs and uploads the packages as an artifact, it never pushes them.
+# workflow_run always uses this file from the default branch, a manual run uses the file and code of the selected branch.
+on:
+  workflow_run:
+    workflows: [Unit Tests]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pack:
+    name: Pack packages
+    # Skip failed test runs and test runs for pull requests
+    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push') }}
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          # workflow_run checks out the latest commit on main by default, not the commit that was tested
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          submodules: recursive
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Build basis_universal native library
+        shell: pwsh
+        run: .\source\CapriKit.SuperCompressed\basis_universal\build.ps1
+
+      # Directory.Build.props enables the .snupkg symbol packages
+      - name: Pack
+        shell: pwsh
+        run: dotnet pack CapriKit.slnx --configuration Release --output artifacts
+
+      - name: Upload packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: packages
+          path: artifacts
+          if-no-files-found: error
+
+  push:
+    name: Push packages to NuGet
+    needs: pack
+    if: ${{ github.event_name == 'workflow_run' }}
+    runs-on: ubuntu-latest
+    environment: production
+    # A newer run cancels an older run that is still pending, a running push is never interrupted
+    concurrency:
+      group: publish
+      cancel-in-progress: false
+    permissions:
+      # Required for NuGet trusted publishing
+      id-token: write
+
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v8
+        with:
+          name: packages
+          path: artifacts
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 11.0.x
+
+      # Exchanges the GitHub OIDC token for a NuGet API key that is valid for one hour
+      - name: NuGet login
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
+
+      # Pushes the .snupkg symbol packages next to the .nupkg files as well, skips versions that already exist
+      - name: Push packages
+        run: dotnet nuget push "artifacts/*.nupkg" --source https://api.nuget.org/v3/index.json --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --skip-duplicate

@@ -39,8 +39,6 @@ public static class DotNetManager
         argumentList.Add(path);
         argumentList.Add("--no-restore");
         argumentList.Add("--no-build");
-        argumentList.Add("--include-symbols");
-        argumentList.Add("--include-source");
         argumentList.Add("--configuration");
         argumentList.Add(configuration);
         AppendLogArguments(argumentList);

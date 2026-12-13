@@ -85,7 +85,7 @@ internal sealed class BumpCommand : Command<BumpCommand.Settings>
             version = version.WithPreReleaseData(bump.Prerelease);
         }
 
-        if (!string.IsNullOrEmpty(bump.Prerelease))
+        if (!string.IsNullOrEmpty(bump.BuildMetaData))
         {
             version = version.WithBuildMetaData(bump.BuildMetaData);
         }
