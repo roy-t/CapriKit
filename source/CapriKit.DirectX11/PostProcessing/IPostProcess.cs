@@ -13,7 +13,8 @@ namespace CapriKit.DirectX11.PostProcessing;
 /// <item>t1: the scene depth as <c>Texture2DMS&lt;float&gt;</c>, reverse-Z (1 is near, 0 is far or cleared).</item>
 /// <item>The signature is <c>float4 PS(float4 position : SV_POSITION) : SV_Target</c>. Read samples with
 /// <c>Load(int2(position.xy), i)</c> and get the sample count with <c>GetDimensions</c>; do not hard-code it.</item>
-/// <item>Output linear color; the render target converts it to sRGB where needed.</item>
+/// <item>Output linear color where 1.0 is SDR white. Values above 1.0 are clipped on an SDR display and shown brighter
+/// on an HDR display, see <see cref="DisplayPass"/>.</item>
 /// <item>Constant buffers start at b0 and are bound in <see cref="SetConstants"/>. Do not use samplers.</item>
 /// </list>
 /// The pass binds and unbinds the render target and t0/t1 itself. The creator of an effect owns and disposes it,

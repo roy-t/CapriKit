@@ -46,7 +46,7 @@ Look for available test scenes in the Tests folder. They are also registered in 
 ## What a run does
 
 1. Loads the scene's asset bundle (compiling assets if the cache is stale), then resolves the scene.
-2. Renders frames with a fixed `elapsed` of 1/60 s, so animation is deterministic and independent of the frame rate. VSync is on. Scenes render with 8x MSAA into a float (`R16G16B16A16_Float`) target, and every frame ends with a post-process pass that writes it to the back buffer (the scene's `PostProcess` effect, or a plain average of the samples).
+2. Renders frames with a fixed `elapsed` of 1/60 s, so animation is deterministic and independent of the frame rate. VSync is on. Scenes render with 8x MSAA into a float (`R16G16B16A16_Float`) target, and every frame ends with a post-process pass into a float display target (the scene's `PostProcess` effect, or a plain average of the samples) followed by a display pass that copies it to the back buffer. The robot always outputs SDR, even on an HDR monitor, so `ToneMappingTest` (Reinhard by default) renders as on an SDR display.
 3. After `--warmup`, collects a CPU and a GPU sample every frame until both rolling windows are full (`PerformanceDataCollector.Capacity`, currently 512 frames).
 4. Takes an exact allocation measurement over the whole measurement, writes `Results.json`, reads back the last rendered frame to `BackBuffer.png`, runs one extra post-process pass with the depth-visualization effect over the same frame for `DepthBuffer.png` and exits. The last frame is never presented.
 
@@ -72,7 +72,7 @@ All timing values are in milliseconds and summarize all `Frames` of the measurem
 | `BytesAllocatedPerFrame` | Average managed allocations per frame over the last second or less. |
 | `AllocatedBytes` | **Exact** managed allocations by all threads during the measurement. The best number to judge allocations, should be (close to) 0 for a steady-state render loop. Covers a few frames more than `Frames`. |
 
-Sections: the robot profiles `Setup` (clearing and binding the scene targets), `Scene` (the test's `Render`) and `PostProcess` (the full-screen pass, width × height pixel-shader invocations). To profile parts of a scene separately, the profilers in `Robot.cs` would need extra sections and the scene would need to call `EndSection`; that is a code change to discuss with the user first.
+Sections: the robot profiles `Setup` (clearing and binding the scene targets), `Scene` (the test's `Render`) `PostProcess` (the full-screen post-process pass) and `Display` (the copy to the back buffer). Both full-screen passes run width × height pixel-shader invocations. To profile parts of a scene separately, the profilers in `Robot.cs` would need extra sections and the scene would need to call `EndSection`; that is a code change to discuss with the user first.
 
 ### BackBuffer.png
 

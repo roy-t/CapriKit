@@ -20,17 +20,20 @@ internal sealed class MainScene : IScene, IDisposable
     private readonly Keyboard Keyboard;
     private readonly SwapChain SwapChain;
     private readonly PerformanceDataCollector Performance;
+    private readonly DisplaySettings DisplaySettings;
     private int currentTestIndex;
 
     private bool showPerformancePanel;
+    private bool showDisplayPanel;
 
-    public MainScene(Keyboard keyboard, SwapChain swapChain, PerformanceDataCollector performance, IEnumerable<ITestScreen> tests)
+    public MainScene(Keyboard keyboard, SwapChain swapChain, PerformanceDataCollector performance, DisplaySettings displaySettings, IEnumerable<ITestScreen> tests)
     {
         Tests = [.. tests.OrderBy(t => t.Title)];
         currentTestIndex = 0;
         Keyboard = keyboard;
         SwapChain = swapChain;
         Performance = performance;
+        DisplaySettings = displaySettings;
         FormatBuffer = new FormatBuffer();
     }
 
@@ -71,6 +74,7 @@ internal sealed class MainScene : IScene, IDisposable
             if (ImGui.BeginMenu("@"))
             {
                 ImGui.Checkbox("Show Performance Panel", ref showPerformancePanel);
+                ImGui.Checkbox("Show Display Panel", ref showDisplayPanel);
                 ImGui.EndMenu();
             }
             if (ImGui.BeginMenu("Tests"))
@@ -93,6 +97,11 @@ internal sealed class MainScene : IScene, IDisposable
 
     private void UpdatePanels()
     {
+        if (showDisplayPanel)
+        {
+            UpdateDisplayPanel();
+        }
+
         if (showPerformancePanel)
         {
             if (ImGui.Begin("Performance"))
@@ -131,6 +140,43 @@ internal sealed class MainScene : IScene, IDisposable
             }
             ImGui.End();
         }
+    }
+
+    private void UpdateDisplayPanel()
+    {
+        if (ImGui.Begin("Display"))
+        {
+            var output = SwapChain.Output;
+
+            ImGui.BeginDisabled(!output.SupportsHdr);
+            var hdr = DisplaySettings.HdrRequested;
+            if (ImGui.Checkbox("HDR", ref hdr))
+            {
+                DisplaySettings.HdrRequested = hdr;
+            }
+            ImGui.EndDisabled();
+            if (!output.SupportsHdr)
+            {
+                ImGui.SameLine();
+                ImGui.TextUnformatted("(turn on HDR in Windows)");
+            }
+
+            var sdrWhite = DisplaySettings.SdrWhiteNits;
+            if (ImGui.SliderFloat("SDR white (nits)", ref sdrWhite, 80.0f, 480.0f, "%.0f"))
+            {
+                DisplaySettings.SdrWhiteNits = sdrWhite;
+            }
+
+            var peak = DisplaySettings.PeakNits;
+            if (ImGui.SliderFloat("Peak (nits)", ref peak, DisplaySettings.SdrWhiteNits, 10000.0f, "%.0f", ImGuiSliderFlags.Logarithmic))
+            {
+                DisplaySettings.PeakNits = peak;
+            }
+
+            ImGui.TextUnformatted(FormatBuffer.Format($"Reported: SDR white {output.SdrWhiteLevel:F0} nits, peak {output.MaxLuminance:F0} nits"));
+            ImGui.TextUnformatted(FormatBuffer.Format($"Output: {(SwapChain.IsHdr ? "HDR" : "SDR")}, headroom {DisplaySettings.Headroom:F2}"));
+        }
+        ImGui.End();
     }
 
     private void UpdateGpuMemoryUsageTable(PerformanceDataCollector performance)
