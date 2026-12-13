@@ -4,4 +4,5 @@ A library to provide a single window Windows application with easy to use abstra
 
 Usage: run `Win32Application.Initialize()` to initialize a win32 application with a single window. Call `PumpMessages()` every frame, then use the `Window`, `Mouse`, and `Keyboard` fields on that class to work with the input devices and window.
 
-`DisplayConfiguration` finds the monitor a window is on and reads the SDR white level Windows uses for that monitor in HDR mode.
+
+The library also contains utility classes for working with other features and getting more information from the Win32 API.
