@@ -12,6 +12,7 @@ internal class DisplayConfigurationTests
 
         // The range of the "SDR content brightness" slider in Windows
         await Assert.That(primary).IsNotEqualTo(nint.Zero);
-        await Assert.That(nits).IsBetween(80.0f, 480.0f);
+        await Assert.That(nits).IsNotNull();
+        await Assert.That(nits!.Value).IsBetween(80.0f, 480.0f);
     }
 }

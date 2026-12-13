@@ -81,7 +81,7 @@ internal sealed class GameLoop
             gpuProfiler.EndSection(context, 1); // Scene
             cpuProfiler.EndSection(1);
 
-            // Resolve the scene to the back buffer
+            // Resolve the scene to the display target
             FrameRenderer.EndScene(context, currentScene.PostProcess);
             gpuProfiler.EndSection(context, 2); // PostProcess
             cpuProfiler.EndSection(2);
@@ -141,7 +141,7 @@ internal sealed class GameLoop
     {
         if (!Window.IsMinimized && (Window.Width != SwapChain.Width || Window.Height != SwapChain.Height))
         {
-            SwapChain.Resize(Device, Window.Width, Window.Height);
+            SwapChain.Resize(Window.Width, Window.Height);
             Gui.Resize(Window.Width, Window.Height);
         }
     }

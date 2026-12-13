@@ -28,6 +28,11 @@ public sealed class SwapChain : IRenderTargetView, IDisposable
     private const Format SdrBackBufferFormat = Format.R8G8B8A8_UNorm;
     private const Format SdrRenderTargetViewFormat = Format.R8G8B8A8_UNorm_SRgb;
     private const Format HdrFormat = Format.R16G16B16A16_Float;
+    private const ColorSpaceType SdrColorSpace = ColorSpaceType.RgbFullG22NoneP709;
+    private const ColorSpaceType HdrColorSpace = ColorSpaceType.RgbFullG10NoneP709;
+
+    // The color space of a monitor while HDR is turned on in Windows
+    private const ColorSpaceType HdrOutputColorSpace = ColorSpaceType.RgbFullG2084NoneP2020;
 
     internal readonly IDXGISwapChain IDXGISwapChain;
     internal ID3D11RenderTargetView BackBufferView;
@@ -35,6 +40,7 @@ public sealed class SwapChain : IRenderTargetView, IDisposable
     private readonly Device Device;
     private readonly Win32Window Window;
     private IDXGIFactory1 Factory;
+    private bool isOutputResolved;
 
     public SwapChain(Device device, Win32Window window)
     {
@@ -49,7 +55,7 @@ public sealed class SwapChain : IRenderTargetView, IDisposable
         CreateBackBuffer(device);
 
         Factory = DXGI.CreateDXGIFactory1<IDXGIFactory1>();
-        Output = ReadOutput(Factory, DisplayConfiguration.GetMonitor(window.Handle));
+        (Output, isOutputResolved) = ReadOutput(Factory, DisplayConfiguration.GetMonitor(window.Handle));
     }
 
     ID3D11RenderTargetView IRenderTargetView.ID3D11RenderTargetView => BackBufferView;
@@ -77,28 +83,36 @@ public sealed class SwapChain : IRenderTargetView, IDisposable
     /// Updates <see cref="Output"/> when the window moved to another monitor or the display configuration changed,
     /// for example because HDR was turned on or off in Windows. Cheap enough to call every frame.
     /// </summary>
-    /// <returns>True when <see cref="Output"/> was updated.</returns>
+    /// <returns>True when <see cref="Output"/> changed.</returns>
     public bool RefreshOutput()
     {
         var monitor = DisplayConfiguration.GetMonitor(Window.Handle);
-        if (Factory.IsCurrent && monitor == Output.Monitor)
+        if (Factory.IsCurrent && monitor == Output.Monitor && isOutputResolved)
         {
             return false;
         }
 
         // A factory that is no longer current reports outdated output information
-        Factory.Dispose();
-        Factory = DXGI.CreateDXGIFactory1<IDXGIFactory1>();
-        Output = ReadOutput(Factory, monitor);
-        return true;
+        if (!Factory.IsCurrent)
+        {
+            Factory.Dispose();
+            Factory = DXGI.CreateDXGIFactory1<IDXGIFactory1>();
+        }
+
+        // While the display configuration changes the monitor can be briefly missing, so an unresolved output is
+        // read again on the next call
+        var previous = Output;
+        (Output, isOutputResolved) = ReadOutput(Factory, monitor);
+        return Output != previous;
     }
 
     /// <summary>
-    /// Switches the back buffer between SDR and HDR. Only call this between frames, while the back buffer is not bound.
+    /// Switches the back buffer between SDR and HDR, stays in SDR when the swap chain cannot present HDR.
+    /// Only call this between frames, while the back buffer is not bound.
     /// </summary>
     public void SetHdr(bool hdr)
     {
-        if (hdr == IsHdr)
+        if (hdr == IsHdr || (hdr && !SupportsHdrPresent()))
         {
             return;
         }
@@ -107,7 +121,7 @@ public sealed class SwapChain : IRenderTargetView, IDisposable
         RecreateBuffers(Width, Height);
     }
 
-    public void Resize(Device device, int width, int height)
+    public void Resize(int width, int height)
     {
         Viewport = new Rectangle(0, 0, width, height);
         RecreateBuffers(width, height);
@@ -158,9 +172,21 @@ public sealed class SwapChain : IRenderTargetView, IDisposable
         result.CheckError();
 
         using var swapChain3 = IDXGISwapChain.QueryInterface<IDXGISwapChain3>();
-        swapChain3.SetColorSpace1(IsHdr ? ColorSpaceType.RgbFullG10NoneP709 : ColorSpaceType.RgbFullG22NoneP709);
+        swapChain3.SetColorSpace1(IsHdr ? HdrColorSpace : SdrColorSpace);
 
         CreateBackBuffer(Device);
+    }
+
+    private bool SupportsHdrPresent()
+    {
+        using var swapChain3 = IDXGISwapChain.QueryInterfaceOrNull<IDXGISwapChain3>();
+        if (swapChain3 == null)
+        {
+            return false;
+        }
+
+        var support = swapChain3.CheckColorSpaceSupport(HdrColorSpace);
+        return (support & SwapChainColorSpaceSupportFlags.Present) != 0;
     }
 
     [MemberNotNull(nameof(BackBufferView))]
@@ -173,9 +199,26 @@ public sealed class SwapChain : IRenderTargetView, IDisposable
         BackBufferView.DebugName = DebugName.For(BackBufferView);
     }
 
-    private static DisplayOutput ReadOutput(IDXGIFactory1 factory, nint monitor)
+    /// <returns>The output, and false if it is a fallback because the monitor or its SDR white level was not found.</returns>
+    private static (DisplayOutput, bool) ReadOutput(IDXGIFactory1 factory, nint monitor)
     {
         var sdrWhiteLevel = DisplayConfiguration.GetSdrWhiteLevel(monitor);
+        var sdrWhiteLevelOrDefault = sdrWhiteLevel ?? DisplayConfiguration.DefaultSdrWhiteLevel;
+
+        var description = FindOutputDescription(factory, monitor);
+        if (description == null)
+        {
+            return (new DisplayOutput(monitor, false, sdrWhiteLevelOrDefault, sdrWhiteLevelOrDefault), false);
+        }
+
+        // The SDR white level only matters in HDR mode
+        var supportsHdr = description.Value.ColorSpace == HdrOutputColorSpace;
+        var output = new DisplayOutput(monitor, supportsHdr, description.Value.MaxLuminance, sdrWhiteLevelOrDefault);
+        return (output, sdrWhiteLevel != null || !supportsHdr);
+    }
+
+    private static OutputDescription1? FindOutputDescription(IDXGIFactory1 factory, nint monitor)
+    {
         for (uint a = 0; factory.EnumAdapters1(a, out var adapter).Success; a++)
         {
             using (adapter)
@@ -184,19 +227,24 @@ public sealed class SwapChain : IRenderTargetView, IDisposable
                 {
                     using (output)
                     {
-                        using var output6 = output.QueryInterface<IDXGIOutput6>();
+                        // IDXGIOutput6 requires Windows 10 1703, older versions have no HDR support
+                        using var output6 = output.QueryInterfaceOrNull<IDXGIOutput6>();
+                        if (output6 == null)
+                        {
+                            continue;
+                        }
+
                         var description = output6.Description1;
                         if (description.Monitor == monitor)
                         {
-                            var supportsHdr = description.ColorSpace == ColorSpaceType.RgbFullG2084NoneP2020;
-                            return new DisplayOutput(monitor, supportsHdr, description.MaxLuminance, sdrWhiteLevel);
+                            return description;
                         }
                     }
                 }
             }
         }
 
-        return new DisplayOutput(monitor, false, sdrWhiteLevel, sdrWhiteLevel);
+        return null;
     }
 
     private static IDXGISwapChain1 CreateSwapChain(ID3D11Device device, SwapChainDescription1 description, nint windowHandle)

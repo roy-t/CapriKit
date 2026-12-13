@@ -27,7 +27,7 @@ change is the untracked `research/HDR/`, which holds this session's own artifact
 
 - [x] **Record a baseline.** Build Release and run the robot for `ShaderTest` and `RenderModelTest` into
   `.build\robot\pre-hdr\`. These become the comparison images for Step 6.
-- [x] **[⚠️ UNVERIFIED] Probe the monitor.** A throwaway program, not committed, logs `GetDesc1()` for the output that
+- [x] **Probe the monitor.** The results are in "Implementation notes". A throwaway program, not committed, logs `GetDesc1()` for the output that
   shows the tool's window (`ColorSpace`, `MaxLuminance`, `MaxFullFrameLuminance`, `MinLuminance`). It also logs the SDR
   white level once Step 1 exists. This confirms that Windows reports HDR and that the values are plausible before
   anything depends on them.
@@ -76,11 +76,12 @@ change is the untracked `research/HDR/`, which holds this session's own artifact
     - Only call it while no render target is bound, between frames.
   - **`Resize`.** Lines 48-63 keep the current format.
   - **`ReadBackBuffer`.** Lines 83-89 throw `InvalidOperationException` when `IsHdr`, because the pixels are not RGBA8.
-- [x] **[⚠️ UNVERIFIED] DXGI behavior.** Three assumptions still need confirming:
-  - `ResizeBuffers` can switch the format between `R8G8B8A8_UNorm` and `R16G16B16A16_Float` on this `FlipDiscard` +
-    `AllowTearing` swap chain.
-  - A new factory reports the new `ColorSpace` after HDR is toggled in Windows.
-  - Toggling HDR in Windows makes the old factory's `IsCurrent` false.
+- [ ] **[⚠️ UNVERIFIED] DXGI behavior.** Three assumptions:
+  - Confirmed by the interactive smoke test: `ResizeBuffers` can switch the format between `R8G8B8A8_UNorm` and
+    `R16G16B16A16_Float` on this `FlipDiscard` + `AllowTearing` swap chain.
+  - Verified by the Step 7 "Windows HDR toggle" check: a new factory reports the new `ColorSpace` after HDR is toggled
+    in Windows.
+  - Verified by the same Step 7 check: toggling HDR in Windows makes the old factory's `IsCurrent` false.
 
   Steps 6 and 7 verify these by hand.
 - [x] **[README.md](../../source/CapriKit.DirectX11/README.md).** Add a short "HDR output" section:
@@ -185,6 +186,25 @@ change is the untracked `research/HDR/`, which holds this session's own artifact
   - the debug layer stays quiet in a Debug build.
 - [ ] **Resize and minimize** in both modes.
 
+## Review fixes (diff review round 1)
+
+- [x] **[1] `DisplayConfiguration.GetSdrWhiteLevel`.**
+  - Retry `GetDisplayConfigBufferSizes` and `QueryDisplayConfig` while the result is `ERROR_INSUFFICIENT_BUFFER`.
+  - Return `float?`, where `null` means the monitor was not found.
+- [x] **[2] `SwapChain.RefreshOutput`.** When the monitor is not found in DXGI, or its SDR white level is unknown, keep
+  retrying every frame until both are found.
+- [x] **[3] `SwapChain.SetHdr`.** Only switch to HDR when `CheckColorSpaceSupport(RgbFullG10NoneP709)` reports
+  `Present`. Otherwise stay in SDR.
+- [x] **[4] `DisplayConfigurationTests`.** Assert that the result is not null, then check the range.
+- [x] **[5] `imgui.ini`.** Run `git rm --cached imgui.ini` and add `imgui.ini` to `.gitignore`.
+- [x] **[6] `SwapChain.Resize`.** Remove the unused `device` parameter and update `GameLoop`.
+- [x] **[7] `SwapChain.ReadOutput`.** Use `QueryInterfaceOrNull<IDXGIOutput6>` and skip outputs without it.
+- [x] **[8] Text fixes.**
+  - The `DisplayPass.Apply` scale doc.
+  - The `GameLoop` comment "Resolve the scene".
+  - `DisplayPassTests` asserts with `IsEqualTo`.
+- [x] **[9] This checklist.** Link Step 2's DXGI assumptions to Step 7, and clear the Step 0 tag.
+
 ## Implementation notes
 
 - **`FrameRenderer.Display(context)`.** This was planned as `Present`. It was renamed so it is not confused with
@@ -204,6 +224,15 @@ change is the untracked `research/HDR/`, which holds this session's own artifact
 - **Interactive smoke test.** A 12-second Debug run of the interactive tool on the HDR monitor ran without exceptions.
   That run included the switch to the HDR swap chain after the first frame. This covers the `ResizeBuffers`
   format-switch assumption, but not by eye.
+
+- **Review fixes.**
+  - Vortice's `CheckColorSpaceSupport` returns the flags directly (and throws on failure), so there is no `Result`
+    that could be ignored.
+  - `SetHdr` only checks support when it is about to switch to HDR. The check creates a COM wrapper, so it must not run
+    every frame.
+  - An unresolved output is read again every frame using the current factory. A new factory is created only when the
+    old one is stale. `RefreshOutput` returns true only when `Output` actually changed, so the sliders do not reset
+    while retrying.
 
 ## Pre-review exclusions
 

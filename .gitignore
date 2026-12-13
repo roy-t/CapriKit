@@ -3,3 +3,4 @@
 .pack
 .claude/*.local.json
 *.blend1
+imgui.ini

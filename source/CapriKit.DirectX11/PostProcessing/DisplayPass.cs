@@ -30,8 +30,9 @@ public sealed class DisplayPass : IDisposable
     /// <summary>
     /// Draws <paramref name="input"/> multiplied by <paramref name="scale"/> to <paramref name="viewport"/> of
     /// <paramref name="output"/>. Leaves <paramref name="output"/> bound.
+    /// For SDR use a <paramref name="scale"/> of 1.0. For HDR (scRGB) use the SDR white level in nits divided by 80, the
+    /// brightness of scRGB 1.0.
     /// </summary>
-    /// <param name="scale">For SDR: 1.0. For HDR: use the the SDR white level (in nits) divided by the HDR white level (in nits, 80 for scRGB).</param>
     public void Apply(DeviceContext context, RenderTarget input, IRenderTargetView output, Rectangle viewport, float scale)
     {
         context.OM.SetRenderTarget(output);

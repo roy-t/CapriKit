@@ -29,7 +29,8 @@ internal class DisplayPassTests
         using var staging = new StagingBuffer2D<HalfColor>(device, output.ID3D11Texture2D.Description);
         var pixels = staging.CopySurfaceDataToSpan(context.ID3D11DeviceContext, output.ID3D11Texture2D);
         var expected = new HalfColor((Half)0.5f, (Half)1.0f, (Half)4.0f, (Half)1.0f);
-        await Assert.That(pixels.All(pixel => pixel == expected)).IsTrue();
+        await Assert.That(pixels[0]).IsEqualTo(expected);
+        await Assert.That(pixels.Distinct().Count()).IsEqualTo(1);
     }
 
     // One R16G16B16A16_FLOAT pixel, StagingBuffer2D reads one T per pixel

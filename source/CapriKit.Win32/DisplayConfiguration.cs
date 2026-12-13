@@ -13,7 +13,7 @@ namespace CapriKit.Win32;
 public static class DisplayConfiguration
 {
     /// <summary>
-    /// SDR white level of a monitor that is not in HDR mode, or that could not be found.
+    /// The brightness of scRGB 1.0 in nits, a reasonable SDR white level when the actual one is unknown.
     /// </summary>
     public const float DefaultSdrWhiteLevel = 80.0f;
 
@@ -31,30 +31,41 @@ public static class DisplayConfiguration
     /// mode. This is the "SDR content brightness" setting in Windows. Linear scRGB 1.0 is 80 nits, so SDR content
     /// should be scaled by the returned value divided by 80.
     /// </summary>
-    public static unsafe float GetSdrWhiteLevel(nint monitor)
+    /// <returns>The SDR white level, or null when the monitor is not (or no longer) part of the display configuration.</returns>
+    public static unsafe float? GetSdrWhiteLevel(nint monitor)
     {
         var monitorInfo = new MONITORINFOEXW();
         monitorInfo.monitorInfo.cbSize = (uint)sizeof(MONITORINFOEXW);
         if (!GetMonitorInfo((HMONITOR)monitor, (MONITORINFO*)&monitorInfo))
         {
-            return DefaultSdrWhiteLevel;
+            return null;
         }
         var monitorName = monitorInfo.szDevice.ToString();
 
-        if (GetDisplayConfigBufferSizes(QUERY_DISPLAY_CONFIG_FLAGS.QDC_ONLY_ACTIVE_PATHS, out var pathCount, out var modeCount) != WIN32_ERROR.ERROR_SUCCESS)
+        DISPLAYCONFIG_PATH_INFO[] paths;
+        uint pathCount;
+        WIN32_ERROR result;
+        do
         {
-            return DefaultSdrWhiteLevel;
-        }
-
-        var paths = new DISPLAYCONFIG_PATH_INFO[pathCount];
-        var modes = new DISPLAYCONFIG_MODE_INFO[modeCount];
-        fixed (DISPLAYCONFIG_PATH_INFO* pPaths = paths)
-        fixed (DISPLAYCONFIG_MODE_INFO* pModes = modes)
-        {
-            if (QueryDisplayConfig(QUERY_DISPLAY_CONFIG_FLAGS.QDC_ONLY_ACTIVE_PATHS, &pathCount, pPaths, &modeCount, pModes, null) != WIN32_ERROR.ERROR_SUCCESS)
+            if (GetDisplayConfigBufferSizes(QUERY_DISPLAY_CONFIG_FLAGS.QDC_ONLY_ACTIVE_PATHS, out pathCount, out var modeCount) != WIN32_ERROR.ERROR_SUCCESS)
             {
-                return DefaultSdrWhiteLevel;
+                return null;
             }
+
+            paths = new DISPLAYCONFIG_PATH_INFO[pathCount];
+            var modes = new DISPLAYCONFIG_MODE_INFO[modeCount];
+            fixed (DISPLAYCONFIG_PATH_INFO* pPaths = paths)
+            fixed (DISPLAYCONFIG_MODE_INFO* pModes = modes)
+            {
+                result = QueryDisplayConfig(QUERY_DISPLAY_CONFIG_FLAGS.QDC_ONLY_ACTIVE_PATHS, &pathCount, pPaths, &modeCount, pModes, null);
+            }
+        }
+        // The configuration can change between the two calls, for example when a monitor is connected
+        while (result == WIN32_ERROR.ERROR_INSUFFICIENT_BUFFER);
+
+        if (result != WIN32_ERROR.ERROR_SUCCESS)
+        {
+            return null;
         }
 
         for (var i = 0; i < pathCount; i++)
@@ -84,6 +95,6 @@ public static class DisplayConfiguration
             }
         }
 
-        return DefaultSdrWhiteLevel;
+        return null;
     }
 }
