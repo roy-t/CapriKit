@@ -25,6 +25,11 @@
     <AdditionalFiles Include="Assets\Textures\text_logo.png" CopyToOutputDirectory="Always" />
   </ItemGroup>
 
+  <!-- Ship the assets as content files that are copied to the consumer's output, like CopyToOutputDirectory does here -->
+  <ItemGroup>
+    <AdditionalFiles Update="Assets\**" Pack="true" PackagePath="contentFiles\any\any\%(RelativeDir)" PackageCopyToOutput="true" BuildAction="None" />
+  </ItemGroup>
+
   <ItemGroup>
     <AdditionalFiles Include="CapriKit.Generators.HLSL.json" />
     <AdditionalFiles Include="CapriKit.Generators.AssetHandles.json" />

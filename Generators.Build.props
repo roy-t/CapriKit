@@ -25,6 +25,10 @@
   <PropertyGroup>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <!-- Consumers get PrivateAssets="all", so the generator does not flow to their own consumers -->
+    <DevelopmentDependency>true</DevelopmentDependency>
+    <!-- A symbol package would be empty, because the generator is not packed in lib/ -->
+    <IncludeSymbols>false</IncludeSymbols>
   </PropertyGroup>
 
   <ItemGroup>
