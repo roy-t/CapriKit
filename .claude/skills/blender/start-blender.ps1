@@ -6,7 +6,7 @@ param(
     [int]$TimeoutSeconds = 60
 )
 
-$blender = $env:BLENDER_PATH ?? 'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe'
+$blender = $env:BLENDER_PATH ?? 'C:\Program Files\Blender Foundation\Blender 5.3\blender.exe'
 if (-not (Test-Path $blender -PathType Leaf)) {
     "Blender not found at '$blender'. Set BLENDER_PATH or update the default path in this script and in .mcp.json."
     exit 1

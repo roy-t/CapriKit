@@ -250,6 +250,11 @@ def write_model(path, name, model):
 
 def main():
     name, output = parse_arguments()
+
+    # Objects in edit mode evaluate to an empty mesh, so the exporter would silently skip them
+    if bpy.context.mode != 'OBJECT':
+        bpy.ops.object.mode_set(mode='OBJECT')
+
     collections = find_lod_collections(name)
     unit_scale = bpy.context.scene.unit_settings.scale_length
 
