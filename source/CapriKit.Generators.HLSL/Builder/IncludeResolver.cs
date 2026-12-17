@@ -5,16 +5,17 @@ namespace CapriKit.Generators.HLSL.Builder;
 
 internal sealed class IncludeResolver
 {
-    private readonly Dictionary<string, ShaderMetadata> Shaders;
+    private readonly Dictionary<string, (string path, ShaderMetadata metadata)> Shaders;
 
     public IncludeResolver(ImmutableArray<(string, ShaderMetadata?)> shaders)
     {
-        Shaders = new Dictionary<string, ShaderMetadata>(StringComparer.OrdinalIgnoreCase);
+        Shaders = new Dictionary<string, (string path, ShaderMetadata metadata)>(StringComparer.OrdinalIgnoreCase);
         foreach (var (path, shader) in shaders)
         {
             if (!string.IsNullOrEmpty(path) && shader != null)
             {
-                Shaders.Add(NormalizePath(path), shader);
+                var normalizedPath = NormalizePath(path);
+                Shaders.Add(normalizedPath, (normalizedPath, shader));
             }
         }
     }
@@ -29,6 +30,11 @@ internal sealed class IncludeResolver
         CollectIncludedFiles(seen, ordered, path, shader);
 
         return ordered;
+    }
+
+    public IEnumerable<Include> GetMissingIncludes(string path, ShaderMetadata shader)
+    {
+        return shader.Includes.Where(include => include.Kind == IncludeKind.Local && !TryResolveInclude(path, include, out _));
     }
 
     private void CollectIncludedFiles(HashSet<string> seen, List<(string, ShaderMetadata)> ordered, string key, ShaderMetadata metadata)
@@ -57,14 +63,7 @@ internal sealed class IncludeResolver
 
         var directory = Path.GetDirectoryName(shaderPath);
         var includePath = NormalizePath(Path.Combine(directory, include.Path));
-        if (Shaders.TryGetValue(includePath, out var value))
-        {
-            shader = (includePath, value);
-            return true;
-        }
-
-        shader = default;
-        return false;
+        return Shaders.TryGetValue(includePath, out shader);
     }
 
     private static string NormalizePath(string path)

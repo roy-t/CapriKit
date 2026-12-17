@@ -56,17 +56,38 @@ internal sealed class ShaderTypeGenerator : IIncrementalGenerator
 
             foreach (var (path, shader) in input.Left)
             {
-                if (ShaderClassBuilder.TryGenerateShader(path, shader, includeResolver, config, out var result))
+                if (shader != null)
                 {
-                    var relativePath = SourceCodeUtils.GetRelativePath(config.AbsoluteContentRoot, path);
-                    var hintName = $"{SourceCodeUtils.CreateValidNamespace(relativePath)}.g.cs";
-                    context.AddSource(hintName, result);
+                    foreach (var include in includeResolver.GetMissingIncludes(path, shader))
+                    {
+                        Reporters.ReportFailure(context, "STG404",
+                                    "Included file not found",
+                                    $"File '{include.Path}' included in {path} is not listed in this project's AdditionalFiles section and thus unavailable to the shader type generator",
+                                    path);
+                    }
                 }
-                else
+
+                try
                 {
-                    Reporters.ReportFailure(context, "STG500",
-                                $"Failed to Generate Shader Type",
-                                $"Could not generate shader type for: {path}");
+                    if (ShaderClassBuilder.TryGenerateShader(path, shader, includeResolver, config, out var result))
+                    {
+                        var relativePath = SourceCodeUtils.GetRelativePath(config.AbsoluteContentRoot, path);
+                        var hintName = $"{SourceCodeUtils.CreateValidNamespace(relativePath)}.g.cs";
+                        context.AddSource(hintName, result);
+                    }
+                    else
+                    {
+                        Reporters.ReportFailure(context, "STG500",
+                                    $"Failed to Generate Shader Type",
+                                    $"Could not generate shader type for: {path}");
+                    }
+                }
+                catch (NotSupportedException exception)
+                {
+                    Reporters.ReportFailure(context, "STG501",
+                                "Unsupported type in shader",
+                                exception.Message,
+                                path);
                 }
             }
         });

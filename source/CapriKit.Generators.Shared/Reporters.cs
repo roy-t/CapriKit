@@ -19,7 +19,7 @@ public static class Reporters
         context.ReportDiagnostic(diagnostic);
     }
 
-    public static void ReportFailure(SourceProductionContext context, string id, string title, string message)
+    public static void ReportFailure(SourceProductionContext context, string id, string title, string message, string? filePath = null)
     {
         var description = new DiagnosticDescriptor
                             (
@@ -28,7 +28,8 @@ public static class Reporters
                                 DiagnosticSeverity.Error,
                                 true
                             );
-        var diagnostic = Diagnostic.Create(description, null);
+        var location = filePath != null ? Location.Create(filePath, default, default) : null;
+        var diagnostic = Diagnostic.Create(description, location);
         context.ReportDiagnostic(diagnostic);
     }
 

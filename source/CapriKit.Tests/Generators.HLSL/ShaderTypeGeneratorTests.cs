@@ -54,6 +54,42 @@ internal class ShaderTypeGeneratorTests
             .Generates(generatedFiles);
     }
 
+    [Test]
+    public async Task MissingIncludeReportsErrorsAndGeneratesOtherShaders()
+    {
+        const string brokenShaderPath = @"C:/project/Assets/Broken.hlsl";
+        IEnumerable<(string fileName, SourceText content)> additionalFiles =
+        [
+            new (@"C:/project/CapriKit.Generators.HLSL.json", SourceText.From(ContentRootConfigJson, Encoding.UTF8)),
+            new (brokenShaderPath, SourceText.From(ShaderWithMissingInclude, Encoding.UTF8)),
+            new (@"C:/project/Assets/Basic.hlsl", SourceText.From(ShaderInContentRoot, Encoding.UTF8))
+        ];
+
+        IEnumerable<(string fileName, SourceText content)> generatedFiles =
+        [
+           new (@"Basic.Hlsl.g.cs", SourceText.From(ExpectedContentRootSource, Encoding.UTF8))
+        ];
+
+        IEnumerable<DiagnosticResult> diagnostics =
+        [
+            DiagnosticResult.CompilerError("STG404").WithSpan(brokenShaderPath, 1, 1, 1, 1),
+            DiagnosticResult.CompilerError("STG501").WithSpan(brokenShaderPath, 1, 1, 1, 1),
+        ];
+
+        await Assert.That(GeneratorSubject.OfType<ShaderTypeGenerator>())
+            .WithAdditionalFiles(additionalFiles)
+            .Generates(generatedFiles, diagnostics);
+    }
+
+    private const string ShaderWithMissingInclude = """
+        #include "Missing.hlsl"
+
+        struct USES_MISSING
+        {
+            MISSING value;
+        };
+        """;
+
     private const string ContentRootConfigJson = """
         {
           "targetNamespace": "MyGame.Shaders",

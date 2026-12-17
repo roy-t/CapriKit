@@ -50,6 +50,42 @@ internal class IncludeResolverTests
         await Assert.That(Path.GetFileName(result[0].Item1)).IsEqualTo("d.hlsl");
     }
 
+    [Test]
+    public async Task GetIncludedFiles_DifferentCasing()
+    {
+        var a = Shader(Local("tonemap.hlsl"), Local("TONEMAP.hlsl"));
+        var toneMap = Shader();
+
+        var resolver = new IncludeResolver(
+        [
+            ("C:/shaders/a.hlsl", a),
+            ("C:/shaders/ToneMap.hlsl", toneMap),
+        ]);
+
+        var result = resolver.GetIncludedFiles("C:/shaders/a.hlsl", a);
+
+        await Assert.That(result.Count).IsEqualTo(1);
+        await Assert.That(Path.GetFileName(result[0].Item1)).IsEqualTo("ToneMap.hlsl");
+    }
+
+    [Test]
+    public async Task GetMissingIncludes()
+    {
+        var a = Shader(Local("b.hlsl"), Local("missing.hlsl"), new Include("system.hlsl", IncludeKind.System));
+        var b = Shader();
+
+        var resolver = new IncludeResolver(
+        [
+            ("C:/shaders/a.hlsl", a),
+            ("C:/shaders/b.hlsl", b),
+        ]);
+
+        var result = resolver.GetMissingIncludes("C:/shaders/a.hlsl", a).ToList();
+
+        await Assert.That(result.Count).IsEqualTo(1);
+        await Assert.That(result[0].Path).IsEqualTo("missing.hlsl");
+    }
+
     private static ShaderMetadata Shader(params Include[] includes) => new(includes, [], [], [], []);
 
     private static Include Local(string path) => new(path, IncludeKind.Local);
