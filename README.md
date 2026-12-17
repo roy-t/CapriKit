@@ -1,7 +1,7 @@
 # CapriKit
 _Roy Triesscheijn's collection of code libraries_
 
-![Unit tests](https://github.com/roy-t/CapriKit/actions/workflows/unit-tests.yml/badge.svg)
+![Build and Publish](https://github.com/roy-t/CapriKit/actions/workflows/publish.yml/badge.svg?branch=main)
 
 - [GitHub](https://github.com/roy-t/)
 - [Blog](https://roy-t.nl)
