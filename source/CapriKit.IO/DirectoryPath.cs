@@ -9,111 +9,55 @@ namespace CapriKit.IO;
 /// </summary>
 public sealed class DirectoryPath : IEquatable<DirectoryPath>
 {
+    private const PathKind Kind = PathKind.Physical;
     public static DirectoryPath Empty { get; } = new(null);
     private readonly string Path;
 
     public DirectoryPath(ReadOnlySpan<char> path)
     {
-        if (!IOUtilities.IsValidPath(path))
+        if (!IOUtilities.IsValidPath(path, Kind))
         {
             throw new ArgumentException($"Invalid directory path: {path}", nameof(path));
         }
 
-        Path = IOUtilities.AddTrailingDirectorySeparator(
-                IOUtilities.Normalize(path))
-                .ToString();
+        Path = IOUtilities.AddTrailingDirectorySeparator(IOUtilities.Normalize(path, Kind)).ToString();
     }
 
-    public bool IsAbsolute => System.IO.Path.IsPathFullyQualified(Path);
+    public bool IsAbsolute => IOUtilities.IsAbsolutePath(Path, Kind);
 
     public DirectoryPath? Parent
     {
         get
         {
-            var name = IOUtilities.RemoveTrailingDirectorySeparator(Path);
-            var parent = System.IO.Path.GetDirectoryName(name);
-            return parent.IsEmpty
-                ? null
-                : new DirectoryPath(parent);
+            var parent = IOUtilities.GetParentDirectory(Path);
+            return parent.IsEmpty ? null : new DirectoryPath(parent);
         }
     }
 
-    public DirectoryPath ToAbsolute(DirectoryPath basePath)
-    {
-        if (IsAbsolute)
-        {
-            throw new Exception($"Cannot prepend base path {basePath} to absolute path {Path}");
-        }
+    public DirectoryPath ToAbsolute(DirectoryPath basePath) => new(IOUtilities.ToAbsolute(Path, basePath.Path, Kind));
 
-        if (!basePath.IsAbsolute)
-        {
-            throw new Exception($"Cannot get the absolute path to {Path} using a relative base path ({basePath})");
-        }
+    public DirectoryPath GetPathRelativeTo(DirectoryPath basePath) => new(IOUtilities.GetPathRelativeTo(Path, basePath.Path, Kind));
 
-        var path = System.IO.Path.GetFullPath(Path, basePath.Path);
-        return new DirectoryPath(path);
-    }
+    public bool StartsWith(DirectoryPath beginning) => IOUtilities.StartsWithNormalized(Path, beginning.Path, Kind);
 
-    public DirectoryPath GetPathRelativeTo(DirectoryPath basePath)
-    {
-        if (StartsWith(basePath))
-        {
-            var relativePath = System.IO.Path.GetRelativePath(basePath, Path);
-            return new DirectoryPath(relativePath);
-        }
+    public bool StartsWith(string beginning) => IOUtilities.StartsWith(Path, beginning, Kind);
 
-        throw new Exception($"File {Path} is not in the given base path {basePath} or a sub directory of it.");
-    }
+    public bool Contains(string segment) => IOUtilities.Contains(Path, segment, Kind);
 
-    public bool StartsWith(string beginning)
-    {
-        var comparisonType = IOUtilities.GetOSPathComparisonType();
-        var normalized = IOUtilities.Normalize(beginning);
-        return Path.StartsWith(normalized, comparisonType);
-    }
-
-    public bool Contains(string segment)
-    {
-        var comparisonType = IOUtilities.GetOSPathComparisonType();
-        var normalized = IOUtilities.Normalize(segment);
-        return Path.Contains(normalized, comparisonType);
-    }
-
-    public bool EndsWith(string ending)
-    {
-        var comparisonType = IOUtilities.GetOSPathComparisonType();
-        var normalized = IOUtilities.Normalize(ending);
-        return Path.EndsWith(normalized, comparisonType);
-    }
+    public bool EndsWith(string ending) => IOUtilities.EndsWith(Path, ending, Kind);
 
     public DirectoryPath Append(DirectoryPath[] path)
     {
-        var pathString = Path;
+        ReadOnlySpan<char> joined = Path;
         foreach (var p in path)
         {
-            if (p.IsAbsolute)
-            {
-                throw new Exception($"Cannot append absolute path {p.Path} to {pathString}");
-            }
-
-            pathString = System.IO.Path.Join(pathString, p.Path);
+            joined = IOUtilities.Join(joined, p.Path, Kind);
         }
 
-
-        return new DirectoryPath(pathString);
+        return new DirectoryPath(joined);
     }
 
-    public FilePath Append(FilePath file)
-    {
-
-        if (file.IsAbsolute)
-        {
-            throw new Exception($"Cannot append absolute path {file} to {Path}");
-        }
-
-        var path = System.IO.Path.Join(Path, file);
-        return new FilePath(path);
-    }
+    public FilePath Append(FilePath file) => new(IOUtilities.Join(Path, file.ToString(), Kind));
 
     public override string ToString()
     {
@@ -140,23 +84,12 @@ public sealed class DirectoryPath : IEquatable<DirectoryPath>
         return new DirectoryPath(path);
     }
 
-    public override bool Equals(object? obj)
-    {
-        return Equals(obj as DirectoryPath);
-    }
+    public override bool Equals(object? obj) => Equals(obj as DirectoryPath);
 
-    public bool Equals(DirectoryPath? other)
-    {
-        var comparisonType = IOUtilities.GetOSPathComparisonType();
-        return other != null && other.Path.Equals(Path, comparisonType);
-    }
+    public bool Equals(DirectoryPath? other) => other != null && IOUtilities.PathEquals(Path, other.Path, Kind);
 
     public static bool operator ==(DirectoryPath? left, DirectoryPath? right) => Equals(left, right);
     public static bool operator !=(DirectoryPath? left, DirectoryPath? right) => !Equals(left, right);
 
-    public override int GetHashCode()
-    {
-        var comparisonType = IOUtilities.GetOSPathComparisonType();
-        return StringComparer.FromComparison(comparisonType).GetHashCode(Path);
-    }
+    public override int GetHashCode() => IOUtilities.GetPathHashCode(Path, Kind);
 }

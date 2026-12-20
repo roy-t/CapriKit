@@ -46,7 +46,6 @@ public sealed class DisplayPass : IDisposable
 
         context.Draw(3);
 
-        // Unbind the input, otherwise the debug layer reports a hazard when the next frame binds it as a target
         context.PS.SetShaderResource(0, null);
     }
 
