@@ -55,9 +55,7 @@ internal class GenericBufferTests
 
     private static IComputeShader Create(Device device)
     {
-        var fileSystem = new InMemoryFileSystem();
-        var includePath = new DirectoryPath(Path.GetTempPath());
-        return ShaderCompiler.CompileComputeShader(fileSystem, includePath, device, ShaderSource, "CS", "DeviceTest.cs");
+        return ShaderCompiler.CompileComputeShader(VirtualFileSystem.Empty, VirtualDirectoryPath.Root, device, ShaderSource, "CS", "DeviceTest.cs");
     }
 
     private const string ShaderSource = """        

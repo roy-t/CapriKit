@@ -1,9 +1,8 @@
 using CapriKit.IO;
-using CapriKit.IO.VFS2;
 using CapriKit.IO.Watchers;
 using CapriKit.Tests.TestUtilities;
 
-namespace CapriKit.Tests.IO.VFS2;
+namespace CapriKit.Tests.IO;
 
 internal class PhysicalFileSourceTests
 {
@@ -69,7 +68,7 @@ internal class PhysicalFileSourceTests
         {
             var sut = new PhysicalFileSource(root);
             var file = new VirtualFilePath("sut.tmp");
-            var created = new TaskCompletionSource<VirtualFileSystemEvent2>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var created = new TaskCompletionSource<VirtualFileSystemEvent>(TaskCreationOptions.RunContinuationsAsynchronously);
 
             var watcher = sut.Watch(VirtualDirectoryPath.Empty, false);
             watcher.OnFileChanged += (_, e) =>

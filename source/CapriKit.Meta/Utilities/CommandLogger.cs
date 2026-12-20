@@ -25,7 +25,7 @@ internal sealed class CommandLogger : IDisposable
 
     public static CommandLogger CreateBuildLogger()
     {
-        var rotationPolicy = RotationPolicy.FixedCount("command-log", ".log", 10);
+        var rotationPolicy = RotationPolicy.FixedCount("command-log", "log", 10);
         var (logFile, logStream) = FileRotator.CreateFile(Directory.GetCurrentDirectory(), rotationPolicy);
         var logStreamWriter = new StreamWriter(logStream) { AutoFlush = true };
 

@@ -1,7 +1,7 @@
 using CapriKit.IO.Watchers;
 using System.Diagnostics.CodeAnalysis;
 
-namespace CapriKit.IO.VFS2;
+namespace CapriKit.IO;
 
 public sealed class PhysicalFileSource : IFileSource
 {
@@ -90,10 +90,9 @@ public sealed class PhysicalFileSource : IFileSource
         return files;
     }
 
-    public IVirtualFileSystemWatcher2 Watch(VirtualDirectoryPath relativeDirectory, bool includeSubDirectories)
+    public IVirtualFileSystemWatcher Watch(VirtualDirectoryPath relativeDirectory, bool includeSubDirectories)
     {
-        var listener = new FileSystemEventListener(GetPhysicalPath(relativeDirectory), includeSubDirectories);
-        return new PhysicalFileSourceWatcher(this, listener);
+        return new PhysicalFileSourceWatcher(this, GetPhysicalPath(relativeDirectory), includeSubDirectories);
     }
 
     public bool TryGetPhysicalPath(VirtualFilePath relativePath, [NotNullWhen(true)] out FilePath? physicalPath)
@@ -175,31 +174,44 @@ public sealed class PhysicalFileSource : IFileSource
         throw new FileNotFoundException(null, file.FullName);
     }
 
-    private sealed class PhysicalFileSourceWatcher : IVirtualFileSystemWatcher2
+    private sealed class PhysicalFileSourceWatcher : IVirtualFileSystemWatcher
     {
         private readonly PhysicalFileSource Source;
-        private readonly FileSystemEventListener Listener;
+        private readonly FileSystemWatcher Watcher;
 
-        public PhysicalFileSourceWatcher(PhysicalFileSource source, FileSystemEventListener listener)
+        public PhysicalFileSourceWatcher(PhysicalFileSource source, DirectoryPath directory, bool includeSubDirectories)
         {
+            if (!Directory.Exists(directory))
+            {
+                throw new DirectoryNotFoundException($"Directory not found: {directory}");
+            }
+
             Source = source;
-            Listener = listener;
-            Listener.OnFileChanged += OnPhysicalFileChanged;
+            Watcher = new FileSystemWatcher(directory)
+            {
+                NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.FileName,
+                IncludeSubdirectories = includeSubDirectories,
+            };
+
+            Watcher.Created += (_, e) => Raise(e.FullPath, FileSystemChangeKind.Created);
+            Watcher.Changed += (_, e) => Raise(e.FullPath, FileSystemChangeKind.Changed);
+            Watcher.Deleted += (_, e) => Raise(e.FullPath, FileSystemChangeKind.Deleted);
+            Watcher.Renamed += (_, e) => Raise(e.FullPath, FileSystemChangeKind.Renamed);
+            Watcher.EnableRaisingEvents = true;
         }
 
-        public event VirtualFileSystemEventHandler2? OnFileChanged;
+        public event VirtualFileSystemEventHandler? OnFileChanged;
 
         public void Stop()
         {
-            Listener.OnFileChanged -= OnPhysicalFileChanged;
-            Listener.Stop();
+            Watcher.Dispose();
         }
 
-        private void OnPhysicalFileChanged(object sender, VirtualFileSystemEvent e)
+        private void Raise(string fullPath, FileSystemChangeKind kind)
         {
-            if (Source.TryGetRelativePath(e.File, out var relativePath))
+            if (Source.TryGetRelativePath(new FilePath(fullPath), out var relativePath))
             {
-                OnFileChanged?.Invoke(this, new VirtualFileSystemEvent2(relativePath, e.Kind));
+                OnFileChanged?.Invoke(this, new VirtualFileSystemEvent(relativePath, kind));
             }
         }
     }

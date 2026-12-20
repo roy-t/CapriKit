@@ -19,8 +19,8 @@ internal sealed partial class HotReloadManager : IDisposable
 {
     private readonly ILogger<HotReloadManager> Logger;
     private readonly AssetPool Cache;
-    private readonly ReadOnlyScopedFileSystem InputFileSystem;
-    private readonly ScopedFileSystem OutputFileSystem;
+    private readonly IReadOnlyVirtualFileSystem InputFileSystem;
+    private readonly IVirtualFileSystem OutputFileSystem;
     private readonly IVirtualFileSystemWatcher Watcher;
     private readonly FileSystemEventQueue FileChanges;
     private readonly TimeSpan Debounce;
@@ -28,7 +28,7 @@ internal sealed partial class HotReloadManager : IDisposable
     // Guards the two collections that Track (any thread) and Update (main thread) share.
     private readonly Lock Lock;
     private readonly Dictionary<AssetId, TrackedAsset> Tracked;
-    private readonly Dictionary<FilePath, HashSet<AssetId>> Dependents;
+    private readonly Dictionary<VirtualFilePath, HashSet<AssetId>> Dependents;
 
     // Only touched by the main thread.
     private readonly HashSet<AssetId> Stale;
@@ -42,7 +42,7 @@ internal sealed partial class HotReloadManager : IDisposable
     /// Editors write their buffer in several steps, without a pause we would rebuild the same asset once per
     /// step and read half-written files. If not provided, it will be set to 500 milliseconds.
     /// </summary>
-    public HotReloadManager(ILoggerFactory loggerFactory, AssetPool cache, ReadOnlyScopedFileSystem inputFileSystem, ScopedFileSystem outputFileSystem, TimeSpan? debounce = null)
+    public HotReloadManager(ILoggerFactory loggerFactory, AssetPool cache, IReadOnlyVirtualFileSystem inputFileSystem, IVirtualFileSystem outputFileSystem, TimeSpan? debounce = null)
     {
         Logger = loggerFactory.CreateLogger<HotReloadManager>();
         Cache = cache;
@@ -56,7 +56,7 @@ internal sealed partial class HotReloadManager : IDisposable
         Stale = [];
         InFlight = [];
 
-        Watcher = inputFileSystem.Watch();
+        Watcher = inputFileSystem.Watch(VirtualDirectoryPath.Root);
         FileChanges = new FileSystemEventQueue(Watcher);
     }
 
@@ -323,7 +323,7 @@ internal sealed partial class HotReloadManager : IDisposable
         /// caller owns that lease and must return it once <paramref name="reload"/> has completed.
         /// Threading: main thread only.
         /// </summary>
-        public abstract bool TryStartReload(AssetPool cache, ReadOnlyScopedFileSystem inputFileSystem, ScopedFileSystem outputFileSystem, [NotNullWhen(true)] out Task<ReloadedAsset>? reload);
+        public abstract bool TryStartReload(AssetPool cache, IReadOnlyVirtualFileSystem inputFileSystem, IVirtualFileSystem outputFileSystem, [NotNullWhen(true)] out Task<ReloadedAsset>? reload);
     }
 
     /// <inheritdoc cref="TrackedAsset"/>
@@ -340,7 +340,7 @@ internal sealed partial class HotReloadManager : IDisposable
             Transcoder = transcoder;
         }
 
-        public override bool TryStartReload(AssetPool cache, ReadOnlyScopedFileSystem inputFileSystem, ScopedFileSystem outputFileSystem, [NotNullWhen(true)] out Task<ReloadedAsset>? reload)
+        public override bool TryStartReload(AssetPool cache, IReadOnlyVirtualFileSystem inputFileSystem, IVirtualFileSystem outputFileSystem, [NotNullWhen(true)] out Task<ReloadedAsset>? reload)
         {
             // The lease pins the live instance for the entire rebuild, so the background thread never has to
             // wonder whether the object it is going to hot-swap into still exists.
@@ -354,7 +354,7 @@ internal sealed partial class HotReloadManager : IDisposable
             return true;
         }
 
-        private async Task<ReloadedAsset> Reload(TAsset live, ReadOnlyScopedFileSystem inputFileSystem, ScopedFileSystem outputFileSystem)
+        private async Task<ReloadedAsset> Reload(TAsset live, IReadOnlyVirtualFileSystem inputFileSystem, IVirtualFileSystem outputFileSystem)
         {
             // Build into memory rather than over the existing build on disk: other threads may be reading that
             // file to load the very same asset and overwriting it underneath them would fail those loads.
@@ -370,7 +370,7 @@ internal sealed partial class HotReloadManager : IDisposable
 
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Detected change in file: {file}, marking asset: {asset} as stale")]
-    private static partial void LogAssetStale(ILogger logger, FilePath file, AssetId asset);
+    private static partial void LogAssetStale(ILogger logger, VirtualFilePath file, AssetId asset);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Started rebuilding and reloading asset: {asset}")]
     private static partial void LogReloadStarted(ILogger logger, AssetId asset);

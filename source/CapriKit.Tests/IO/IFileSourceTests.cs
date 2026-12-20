@@ -1,7 +1,6 @@
 using CapriKit.IO;
-using CapriKit.IO.VFS2;
 
-namespace CapriKit.Tests.IO.VFS2;
+namespace CapriKit.Tests.IO;
 
 internal class IFileSourceTests
 {

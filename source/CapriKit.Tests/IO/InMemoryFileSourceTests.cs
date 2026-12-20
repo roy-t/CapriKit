@@ -1,8 +1,7 @@
 using CapriKit.IO;
-using CapriKit.IO.VFS2;
 using CapriKit.IO.Watchers;
 
-namespace CapriKit.Tests.IO.VFS2;
+namespace CapriKit.Tests.IO;
 
 internal class InMemoryFileSourceTests
 {
@@ -19,7 +18,7 @@ internal class InMemoryFileSourceTests
     public async Task Watch()
     {
         var sut = new InMemoryFileSource();
-        var events = new List<VirtualFileSystemEvent2>();
+        var events = new List<VirtualFileSystemEvent>();
         var watcher = sut.Watch(new VirtualDirectoryPath("Shaders"), false);
         watcher.OnFileChanged += (_, e) => events.Add(e);
 
@@ -28,7 +27,7 @@ internal class InMemoryFileSourceTests
         using (sut.CreateReadWrite(new VirtualFilePath("Textures/c.png"))) { }
 
         await Assert.That(events.Count).IsEqualTo(1);
-        await Assert.That(events[0]).IsEqualTo(new VirtualFileSystemEvent2(new VirtualFilePath("Shaders/a.hlsl"), FileSystemChangeKind.Created));
+        await Assert.That(events[0]).IsEqualTo(new VirtualFileSystemEvent(new VirtualFilePath("Shaders/a.hlsl"), FileSystemChangeKind.Created));
     }
 
     [Test]

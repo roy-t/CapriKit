@@ -1,8 +1,8 @@
 using CapriKit.IO;
-using CapriKit.IO.VFS2;
+using CapriKit.IO.Watchers;
 using CapriKit.Tests.TestUtilities;
 
-namespace CapriKit.Tests.IO.VFS2;
+namespace CapriKit.Tests.IO;
 
 internal class VirtualFileSystemTests
 {
@@ -160,7 +160,7 @@ internal class VirtualFileSystemTests
     public async Task Watch()
     {
         var (sut, a, b) = CreateWithTwoMounts();
-        var events = new List<VirtualFileSystemEvent2>();
+        var events = new List<VirtualFileSystemEvent>();
         var watcher = sut.Watch(VirtualDirectoryPath.Root);
         watcher.OnFileChanged += (_, e) => events.Add(e);
 
@@ -214,7 +214,7 @@ internal class VirtualFileSystemTests
     public async Task Watch_ParentOfMountPointWithoutSubDirectories()
     {
         var (sut, a, _) = CreateWithTwoMounts();
-        var events = new List<VirtualFileSystemEvent2>();
+        var events = new List<VirtualFileSystemEvent>();
         var watcher = sut.Watch(VirtualDirectoryPath.Root, false);
         watcher.OnFileChanged += (_, e) => events.Add(e);
 
@@ -284,6 +284,55 @@ internal class VirtualFileSystemTests
             .Build();
 
         await Assert.That(sut.TryGetVirtualPath("C:/Other/a.hlsl", out _)).IsFalse();
+    }
+
+    [Test]
+    public async Task ScopedTo()
+    {
+        var (sut, a, _) = CreateWithTwoMounts();
+        WriteText(a.CreateReadWrite("Shaders/file.txt"), "A");
+
+        var scoped = sut.ScopedTo("/A/Shaders");
+
+        await Assert.That(ReadText(scoped.OpenRead("/file.txt"))).IsEqualTo("A");
+        await Assert.That(scoped.Exists("/A/Shaders/file.txt")).IsFalse();
+    }
+
+    [Test]
+    public async Task ScopedTo_MountPoint()
+    {
+        var (sut, a, _) = CreateWithTwoMounts();
+        WriteText(a.CreateReadWrite("file.txt"), "A");
+
+        var scoped = sut.ScopedTo("/A");
+
+        await Assert.That(ReadText(scoped.OpenRead("file.txt"))).IsEqualTo("A");
+    }
+
+    [Test]
+    public async Task ScopedTo_ParentOfMountPoints()
+    {
+        var a = new InMemoryFileSource();
+        var b = new InMemoryFileSource();
+        var sut = new VirtualFileSystem.Builder()
+            .Mount("/Libs/A", a)
+            .Mount("/Libs/B", b)
+            .Build();
+        WriteText(a.CreateReadWrite("file.txt"), "A");
+        WriteText(b.CreateReadWrite("file.txt"), "B");
+
+        var scoped = sut.ScopedTo("/Libs");
+
+        await Assert.That(ReadText(scoped.OpenRead("/A/file.txt"))).IsEqualTo("A");
+        await Assert.That(ReadText(scoped.OpenRead("/B/file.txt"))).IsEqualTo("B");
+    }
+
+    [Test]
+    public async Task ScopedTo_NoMount()
+    {
+        var (sut, _, _) = CreateWithTwoMounts();
+
+        await Assert.That(() => sut.ScopedTo("/C")).Throws<DirectoryNotFoundException>();
     }
 
     private static (VirtualFileSystem Sut, InMemoryFileSource A, InMemoryFileSource B) CreateWithTwoMounts()

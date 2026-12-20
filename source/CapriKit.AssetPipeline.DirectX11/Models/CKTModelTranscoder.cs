@@ -17,9 +17,11 @@ public sealed class CKTModelTranscoder(Device device, BlenderConfiguration confi
 {
     public override async Task Encode(AssetId id, IReadOnlyVirtualFileSystem fileSystem, IBufferWriter<byte> writer)
     {
-        // HACK: open the file for reading to get it in the dependency list
-        await using (fileSystem.OpenRead(id.Path)) { }
-        var blendFile = fileSystem.GetAbsolutePath(id.Path);
+        // Blender needs the file on disk, asking for the physical path also records it as a dependency
+        if (!fileSystem.TryGetPhysicalPath(id.Path, out var blendFile))
+        {
+            throw new NotSupportedException($"Cannot export {id}, Blender can only open files that are stored on disk");
+        }
 
         var workDirectory = Directory.CreateTempSubdirectory("CapriKit.Blender.");
         try

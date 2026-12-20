@@ -1,7 +1,7 @@
 using CapriKit.IO;
-using CapriKit.IO.VFS2;
+using CapriKit.IO.Watchers;
 
-namespace CapriKit.Tests.IO.VFS2;
+namespace CapriKit.Tests.IO.Watchers;
 
 internal class AggregateFileSystemWatcherTests
 {
@@ -10,7 +10,7 @@ internal class AggregateFileSystemWatcherTests
     {
         var a = new InMemoryFileSource();
         var b = new InMemoryFileSource();
-        var events = new List<VirtualFileSystemEvent2>();
+        var events = new List<VirtualFileSystemEvent>();
         var sut = new AggregateFileSystemWatcher(
         [
             (new VirtualDirectoryPath("/A"), a.Watch(VirtualDirectoryPath.Empty, true)),
@@ -30,7 +30,7 @@ internal class AggregateFileSystemWatcherTests
     public async Task Stop()
     {
         var a = new InMemoryFileSource();
-        var events = new List<VirtualFileSystemEvent2>();
+        var events = new List<VirtualFileSystemEvent>();
         var sut = new AggregateFileSystemWatcher([(new VirtualDirectoryPath("/A"), a.Watch(VirtualDirectoryPath.Empty, true))]);
         sut.OnFileChanged += (_, e) => events.Add(e);
 

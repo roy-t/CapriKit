@@ -17,7 +17,7 @@ internal static class AssetDecoder
         var inputPath = ToEncodedFilePath(id);
         if (!fileSystem.Exists(inputPath))
         {
-            throw new FileNotFoundException($"Could not find file: {inputPath} to load asset: {id}", id.Path);
+            throw new FileNotFoundException($"Could not find file: {inputPath} to load asset: {id}", inputPath.ToString());
         }
 
         using var input = inputStreamOverride ?? fileSystem.OpenRead(inputPath);
@@ -118,13 +118,14 @@ internal static class AssetDecoder
             var lastWriteTicks = reader.ReadInt64();
             var lastWrite = new DateTime(lastWriteTicks);
             var filePathString = reader.ReadString();
-            var filePath = new FilePath(filePathString);
+            var filePath = new VirtualFilePath(filePathString);
+            filePath = filePath.IsAbsolute ? filePath : filePath.ToAbsolute(VirtualDirectoryPath.Root);
             dependencies.Add(new Dependency(filePath, lastWrite));
         }
         return dependencies;
     }
 
-    private static void ThrowOnDecoderMismatch(AssetId id, FilePath file, Guid fileId, int fileVersion, IAssetTranscoder decoder)
+    private static void ThrowOnDecoderMismatch(AssetId id, VirtualFilePath file, Guid fileId, int fileVersion, IAssetTranscoder decoder)
     {
         if (fileId != decoder.Id || fileVersion != decoder.Version)
         {

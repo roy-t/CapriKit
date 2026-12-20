@@ -1,94 +1,10 @@
+using CapriKit.IO.Watchers;
 using System.Collections.Immutable;
 using System.Diagnostics.CodeAnalysis;
 
-namespace CapriKit.IO.VFS2;
+namespace CapriKit.IO;
 
-public interface IReadOnlyFileSource
-{
-    bool Exists(VirtualFilePath relativePath);
-    long SizeInBytes(VirtualFilePath relativePath);
-    DateTime LastWriteTime(VirtualFilePath relativePath);
-    Stream OpenRead(VirtualFilePath relativePath);
-    IReadOnlyList<VirtualFilePath> List(VirtualDirectoryPath relativeDirectory);
-    IVirtualFileSystemWatcher2 Watch(VirtualDirectoryPath relativeDirectory, bool includeSubDirectories);
-    bool TryGetPhysicalPath(VirtualFilePath relativePath, [NotNullWhen(true)] out FilePath? physicalPath);
-    bool TryGetPhysicalDirectory(VirtualDirectoryPath relativeDirectory, [NotNullWhen(true)] out DirectoryPath? physicalDirectory);
-    bool TryGetRelativePath(FilePath physicalPath, [NotNullWhen(true)] out VirtualFilePath? relativePath);
-}
-
-public interface IFileSource : IReadOnlyFileSource
-{
-    Stream CreateReadWrite(VirtualFilePath relativePath);
-    Stream AppendWrite(VirtualFilePath relativePath);
-    void Delete(VirtualFilePath relativePath);
-}
-
-public interface IVirtualFileSystem2 : IReadOnlyVirtualFileSystem2
-{
-    /// <summary>
-    /// Creates a new file if it does not exist, including the entire directory structure. If the file does exists it is overwritten.
-    /// </summary>
-    Stream CreateReadWrite(VirtualFilePath file);
-
-    /// <summary>
-    /// Opens an existing file for writing data to the end of the file. Throws an exception if the file does not exist.
-    /// </summary>
-    Stream AppendWrite(VirtualFilePath file);
-
-    /// <summary>
-    /// Deletes an existing file. Nothing happens if the file does not exist.
-    /// </summary>
-    void Delete(VirtualFilePath file);
-}
-
-public interface IReadOnlyVirtualFileSystem2
-{
-    /// <summary>
-    /// Opens an existing file for reading. Throws an exception if the file does not exist.
-    /// </summary>
-    Stream OpenRead(VirtualFilePath file);
-
-    /// <summary>
-    /// Returns true if the file exists, false otherwise.
-    /// </summary>
-    bool Exists(VirtualFilePath file);
-
-    /// <summary>
-    /// Returns the file size in bytes. Throws an exception if the file does not exist.
-    /// </summary>
-    long SizeInBytes(VirtualFilePath file);
-
-    /// <summary>
-    /// Returns when the file was last changed, in local time. Throws an exception if the file does not exist.
-    /// </summary>
-    DateTime LastWriteTime(VirtualFilePath file);
-
-    /// <summary>
-    /// Lists all files in the given directory. Throws an exception if the directory does not exist.
-    /// </summary>
-    IReadOnlyList<VirtualFilePath> List(VirtualDirectoryPath directory);
-
-    /// <summary>
-    /// Watches for changes in the given subdirectory.
-    /// </summary>
-    IVirtualFileSystemWatcher2 Watch(VirtualDirectoryPath directory, bool includeSubDirectories = true);
-
-    /// <summary>
-    /// Determines the absolute path of the given relative path, relative paths are relative to the root of the file system.
-    /// </summary>
-    VirtualDirectoryPath GetAbsolutePath(VirtualDirectoryPath directory);
-
-    /// <summary>
-    /// Determines the absolute path of the given relative path, relative paths are relative to the root of the file system.
-    /// </summary>
-    VirtualFilePath GetAbsolutePath(VirtualFilePath file);
-
-    bool TryGetPhysicalPath(VirtualFilePath file, [NotNullWhen(true)] out FilePath? physicalPath);
-
-    bool TryGetVirtualPath(FilePath physicalPath, [NotNullWhen(true)] out VirtualFilePath? virtualPath);
-}
-
-public sealed class VirtualFileSystem : IVirtualFileSystem2
+public sealed class VirtualFileSystem : IVirtualFileSystem
 {
     private sealed record MountPoint(VirtualDirectoryPath Point, IFileSource Source);
 
@@ -98,6 +14,8 @@ public sealed class VirtualFileSystem : IVirtualFileSystem2
     {
         Mounts = mounts;
     }
+
+    public static VirtualFileSystem Empty { get; } = new([]);
 
     public sealed class Builder
     {
@@ -133,6 +51,33 @@ public sealed class VirtualFileSystem : IVirtualFileSystem2
         {
             return new VirtualFileSystem([.. Mounts]);
         }
+    }
+
+    public VirtualFileSystem ScopedTo(VirtualDirectoryPath directory)
+    {
+        var builder = new Builder();
+        if (TryResolve(directory, out var mount, out var relativeDirectory))
+        {
+            var source = relativeDirectory.Equals(VirtualDirectoryPath.Empty)
+                ? mount.Source
+                : new SubdirectoryFileSource(mount.Source, relativeDirectory);
+            builder.Mount(VirtualDirectoryPath.Root, source);
+            return builder.Build();
+        }
+
+        var mountsBelow = GetMountsBelow(directory);
+        if (mountsBelow.Length == 0)
+        {
+            throw new DirectoryNotFoundException($"No file source is mounted for {GetAbsolutePath(directory)}");
+        }
+
+        var absolute = GetAbsolutePath(directory);
+        foreach (var mountBelow in mountsBelow)
+        {
+            builder.Mount(VirtualDirectoryPath.Root.Append([mountBelow.Point.GetPathRelativeTo(absolute)]), mountBelow.Source);
+        }
+
+        return builder.Build();
     }
 
     public Stream OpenRead(VirtualFilePath file)
@@ -193,7 +138,7 @@ public sealed class VirtualFileSystem : IVirtualFileSystem2
         throw new DirectoryNotFoundException($"No file source is mounted for {GetAbsolutePath(directory)}");
     }
 
-    public IVirtualFileSystemWatcher2 Watch(VirtualDirectoryPath directory, bool includeSubDirectories = true)
+    public IVirtualFileSystemWatcher Watch(VirtualDirectoryPath directory, bool includeSubDirectories = true)
     {
         if (TryResolve(directory, out var mount, out var relativeDirectory))
         {
@@ -212,28 +157,6 @@ public sealed class VirtualFileSystem : IVirtualFileSystem2
         }
 
         return new AggregateFileSystemWatcher(WatchAll(mountsBelow));
-    }
-
-    private static List<(VirtualDirectoryPath MountPoint, IVirtualFileSystemWatcher2 Watcher)> WatchAll(MountPoint[] mounts)
-    {
-        var watchers = new List<(VirtualDirectoryPath MountPoint, IVirtualFileSystemWatcher2 Watcher)>();
-        try
-        {
-            foreach (var mount in mounts)
-            {
-                watchers.Add((mount.Point, mount.Source.Watch(VirtualDirectoryPath.Empty, true)));
-            }
-        }
-        catch
-        {
-            foreach (var (_, watcher) in watchers)
-            {
-                watcher.Stop();
-            }
-            throw;
-        }
-
-        return watchers;
     }
 
     public VirtualDirectoryPath GetAbsolutePath(VirtualDirectoryPath directory)
@@ -270,6 +193,28 @@ public sealed class VirtualFileSystem : IVirtualFileSystem2
 
         virtualPath = null;
         return false;
+    }
+
+    private static List<(VirtualDirectoryPath MountPoint, IVirtualFileSystemWatcher Watcher)> WatchAll(MountPoint[] mounts)
+    {
+        var watchers = new List<(VirtualDirectoryPath MountPoint, IVirtualFileSystemWatcher Watcher)>();
+        try
+        {
+            foreach (var mount in mounts)
+            {
+                watchers.Add((mount.Point, mount.Source.Watch(VirtualDirectoryPath.Empty, true)));
+            }
+        }
+        catch
+        {
+            foreach (var (_, watcher) in watchers)
+            {
+                watcher.Stop();
+            }
+            throw;
+        }
+
+        return watchers;
     }
 
     private (MountPoint Mount, VirtualFilePath RelativePath) ResolveOrThrow(VirtualFilePath file)
