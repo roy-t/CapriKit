@@ -9,16 +9,17 @@ namespace CapriKit.IO;
 /// </summary>
 public sealed class FilePath : IEquatable<FilePath>
 {
+    private const PathKind Kind = PathKind.Physical;
     private readonly string Path;
 
     public FilePath(ReadOnlySpan<char> path)
     {
-        if (!IOUtilities.IsValidFilePath(path))
+        if (!IOUtilities.IsValidFilePath(path, Kind))
         {
             throw new ArgumentException($"Invalid file path {path}", nameof(path));
         }
 
-        Path = IOUtilities.Normalize(path).ToString();
+        Path = IOUtilities.Normalize(path, Kind).ToString();
     }
 
     public ReadOnlySpan<char> FileName => System.IO.Path.GetFileName(Path.AsSpan());
@@ -29,60 +30,19 @@ public sealed class FilePath : IEquatable<FilePath>
 
     public DirectoryPath Directory => new(System.IO.Path.GetDirectoryName(Path.AsSpan()));
 
-    public bool IsAbsolute => System.IO.Path.IsPathFullyQualified(Path);
+    public bool IsAbsolute => IOUtilities.IsAbsolutePath(Path, Kind);
 
-    public FilePath ToAbsolute(DirectoryPath basePath)
-    {
-        if (IsAbsolute)
-        {
-            throw new Exception($"Cannot prepend base path {basePath} to absolute path {Path}");
-        }
+    public FilePath ToAbsolute(DirectoryPath basePath) => new(IOUtilities.ToAbsolute(Path, basePath.ToString(), Kind));
 
-        if (!basePath.IsAbsolute)
-        {
-            throw new Exception($"Cannot get the absolute path to {Path} using a relative base path ({basePath})");
-        }
+    public FilePath GetPathRelativeTo(DirectoryPath basePath) => new(IOUtilities.GetPathRelativeTo(Path, basePath.ToString(), Kind));
 
-        var path = System.IO.Path.GetFullPath(Path, basePath);
-        return new FilePath(path);
-    }
+    public bool StartsWith(DirectoryPath beginning) => IOUtilities.StartsWithNormalized(Path, beginning.ToString(), Kind);
 
-    public FilePath GetPathRelativeTo(DirectoryPath basePath)
-    {
-        if (StartsWith(basePath))
-        {
-            var relativePath = System.IO.Path.GetRelativePath(basePath, Path);
-            return new FilePath(relativePath);
-        }
+    public bool StartsWith(string beginning) => IOUtilities.StartsWith(Path, beginning, Kind);
 
-        if (IsAbsolute)
-        {
-            throw new Exception($"File {Path} is not in the given base path {basePath} or a sub directory of it.");
-        }
+    public bool Contains(string segment) => IOUtilities.Contains(Path, segment, Kind);
 
-        return basePath.Append(this);
-    }
-
-    public bool StartsWith(string beginning)
-    {
-        var comparisonType = IOUtilities.GetOSPathComparisonType();
-        var normalized = IOUtilities.Normalize(beginning);
-        return Path.StartsWith(normalized, comparisonType);
-    }
-
-    public bool Contains(string segment)
-    {
-        var comparisonType = IOUtilities.GetOSPathComparisonType();
-        var normalized = IOUtilities.Normalize(segment);
-        return Path.Contains(normalized, comparisonType);
-    }
-
-    public bool EndsWith(string ending)
-    {
-        var comparisonType = IOUtilities.GetOSPathComparisonType();
-        var normalized = IOUtilities.Normalize(ending);
-        return Path.EndsWith(normalized, comparisonType);
-    }
+    public bool EndsWith(string ending) => IOUtilities.EndsWith(Path, ending, Kind);
 
     public override string ToString()
     {
@@ -114,23 +74,12 @@ public sealed class FilePath : IEquatable<FilePath>
         return new FilePath(path);
     }
 
-    public override bool Equals(object? obj)
-    {
-        return Equals(obj as FilePath);
-    }
+    public override bool Equals(object? obj) => Equals(obj as FilePath);
 
-    public bool Equals(FilePath? other)
-    {
-        var comparisonType = IOUtilities.GetOSPathComparisonType();
-        return other != null && other.Path.Equals(Path, comparisonType);
-    }
+    public bool Equals(FilePath? other) => other != null && IOUtilities.PathEquals(Path, other.Path, Kind);
 
     public static bool operator ==(FilePath? left, FilePath? right) => Equals(left, right);
     public static bool operator !=(FilePath? left, FilePath? right) => !Equals(left, right);
 
-    public override int GetHashCode()
-    {
-        var comparisonType = IOUtilities.GetOSPathComparisonType();
-        return StringComparer.FromComparison(comparisonType).GetHashCode(Path);
-    }
+    public override int GetHashCode() => IOUtilities.GetPathHashCode(Path, Kind);
 }
