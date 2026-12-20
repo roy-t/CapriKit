@@ -21,9 +21,9 @@ public sealed class DisplayPass : IDisposable
 
     public DisplayPass(Device device)
     {
-        var fileSystem = new InMemoryFileSystem();
-        VertexShader = ShaderCompiler.CompileVertexShader(fileSystem, string.Empty, device, ShaderSource, "VS", "Display.vs");
-        PixelShader = ShaderCompiler.CompilePixelShader(fileSystem, string.Empty, device, ShaderSource, "PS", "Display.ps");
+        var fileSystem = VirtualFileSystem.Empty;
+        VertexShader = ShaderCompiler.CompileVertexShader(fileSystem, VirtualDirectoryPath.Root, device, ShaderSource, "VS", "Display.vs");
+        PixelShader = ShaderCompiler.CompilePixelShader(fileSystem, VirtualDirectoryPath.Root, device, ShaderSource, "PS", "Display.ps");
         ConstantBuffer = new ConstantBuffer<Constants>(device);
     }
 

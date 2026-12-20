@@ -17,8 +17,8 @@ namespace CapriKit.AssetPipeline;
 public sealed partial class AssetManager : IDisposable
 {
     private readonly ILogger<AssetManager> Logger;
-    private readonly ReadOnlyScopedFileSystem InputFileSystem;
-    private readonly ScopedFileSystem OutputFileSystem;
+    private readonly IReadOnlyVirtualFileSystem InputFileSystem;
+    private readonly IVirtualFileSystem OutputFileSystem;
     private readonly AssetPool Cache;
     private readonly HotReloadManager HotReloadManager;
     private readonly ConcurrentDictionary<Type, IAssetTranscoder> Transcoders;
@@ -31,7 +31,7 @@ public sealed partial class AssetManager : IDisposable
     // to unload instead of only reporting that some number of assets was left behind.
     private readonly Dictionary<AssetBundle, Registration> LiveRequesters;
 
-    public AssetManager(ILoggerFactory logger, ReadOnlyScopedFileSystem inputFileSystem, ScopedFileSystem outputFileSystem, IEnumerable<IAssetTranscoder> transcoders)
+    public AssetManager(ILoggerFactory logger, IReadOnlyVirtualFileSystem inputFileSystem, IVirtualFileSystem outputFileSystem, IEnumerable<IAssetTranscoder> transcoders)
     {
         Logger = logger.CreateLogger<AssetManager>();
         InputFileSystem = inputFileSystem;
@@ -166,7 +166,7 @@ public sealed partial class AssetManager : IDisposable
         {
             if (!InputFileSystem.Exists(id.Path))
             {
-                throw new FileNotFoundException("Could not find primary file to build asset from", id.Path);
+                throw new FileNotFoundException("Could not find primary file to build asset from", id.Path.ToString());
             }
 
             await AssetEncoder.Encode(id, transcoder, settings, InputFileSystem, OutputFileSystem);

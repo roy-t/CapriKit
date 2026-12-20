@@ -13,9 +13,9 @@ public enum FileSystemChangeKind
     Renamed,
 }
 
-/// <param name="File">The absolute path to the file affected</param>
+/// <param name="File">The path to the file affected</param>
 /// <param name="Kind">The kind of change the file underwent</param>
-public record VirtualFileSystemEvent(FilePath File, FileSystemChangeKind Kind);
+public record VirtualFileSystemEvent(VirtualFilePath File, FileSystemChangeKind Kind);
 
 public delegate void VirtualFileSystemEventHandler(object sender, VirtualFileSystemEvent e);
 

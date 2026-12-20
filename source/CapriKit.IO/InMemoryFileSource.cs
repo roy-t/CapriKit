@@ -1,7 +1,7 @@
 using CapriKit.IO.Watchers;
 using System.Diagnostics.CodeAnalysis;
 
-namespace CapriKit.IO.VFS2;
+namespace CapriKit.IO;
 
 public sealed class InMemoryFileSource : IFileSource
 {
@@ -74,7 +74,7 @@ public sealed class InMemoryFileSource : IFileSource
         return [.. Files.Keys.Where(file => file.Directory.Equals(directory))];
     }
 
-    public IVirtualFileSystemWatcher2 Watch(VirtualDirectoryPath relativeDirectory, bool includeSubDirectories)
+    public IVirtualFileSystemWatcher Watch(VirtualDirectoryPath relativeDirectory, bool includeSubDirectories)
     {
         var watcher = new InMemoryFileSourceWatcher(this, Canonicalize(relativeDirectory), includeSubDirectories);
         Watchers.Add(watcher);
@@ -121,7 +121,7 @@ public sealed class InMemoryFileSource : IFileSource
 
     private void RaiseChange(VirtualFilePath file, FileSystemChangeKind kind)
     {
-        var @event = new VirtualFileSystemEvent2(file, kind);
+        var @event = new VirtualFileSystemEvent(file, kind);
         foreach (var watcher in Watchers.ToArray())
         {
             watcher.Notify(this, @event);
@@ -138,16 +138,16 @@ public sealed class InMemoryFileSource : IFileSource
     }
 
     private sealed class InMemoryFileSourceWatcher(InMemoryFileSource owner, VirtualDirectoryPath directory, bool includeSubDirectories)
-        : IVirtualFileSystemWatcher2
+        : IVirtualFileSystemWatcher
     {
-        public event VirtualFileSystemEventHandler2? OnFileChanged;
+        public event VirtualFileSystemEventHandler? OnFileChanged;
 
         public void Stop()
         {
             owner.Watchers.Remove(this);
         }
 
-        internal void Notify(object sender, VirtualFileSystemEvent2 @event)
+        internal void Notify(object sender, VirtualFileSystemEvent @event)
         {
             var fileDirectory = @event.File.Directory;
             var matches = includeSubDirectories

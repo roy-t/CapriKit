@@ -12,8 +12,8 @@ namespace CapriKit.Tests.AssetPipeline;
 internal class AssetManagerTests
 {
     private DirectoryPath? WorkingDirectory;
-    private readonly FilePath AssetFile = new("Hello.txt");
-    private readonly FilePath HealthyFile = new("Goodbye.txt");
+    private readonly VirtualFilePath AssetFile = new("Hello.txt");
+    private readonly VirtualFilePath HealthyFile = new("Goodbye.txt");
     private const string TranscoderText = "Hello World";
 
     private static readonly DirectoryPath InputDirectory = new("Input");
@@ -23,7 +23,7 @@ internal class AssetManagerTests
     public void Setup()
     {
         WorkingDirectory = FileSystemUtilities.CreateTemporaryDirectory();
-        var fileSystem = new FileSystem().ScopedTo(WorkingDirectory.Append([InputDirectory]));
+        var fileSystem = CreatePhysicalFileSystem(WorkingDirectory.Append([InputDirectory]));
         using var stream = fileSystem.CreateReadWrite(AssetFile);
         using var writer = new StreamWriter(stream);
         writer.Write(TranscoderText);
@@ -35,13 +35,20 @@ internal class AssetManagerTests
         Directory.Delete(WorkingDirectory, true);
     }
 
+    private static VirtualFileSystem CreatePhysicalFileSystem(DirectoryPath directory)
+    {
+        return new VirtualFileSystem.Builder()
+            .Mount(VirtualDirectoryPath.Root, new PhysicalFileSource(directory))
+            .Build();
+    }
+
     [Test]
     public async Task LoadAsset()
     {
         await Assert.That(WorkingDirectory).IsNotNull();
 
-        var input = new FileSystem().ScopedToReadOnly(WorkingDirectory.Append([InputDirectory]));
-        var output = new FileSystem().ScopedTo(WorkingDirectory.Append([OutputDirectory]));
+        var input = CreatePhysicalFileSystem(WorkingDirectory.Append([InputDirectory]));
+        var output = CreatePhysicalFileSystem(WorkingDirectory.Append([OutputDirectory]));
 
         var assetManager = new AssetManager(NullLoggerFactory.Instance, input, output, [new TextTranscoder()]);
         var id = new AssetId(AssetFile);

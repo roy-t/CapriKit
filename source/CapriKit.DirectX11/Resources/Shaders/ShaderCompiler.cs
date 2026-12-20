@@ -36,14 +36,14 @@ public static class ShaderCompiler
     private const string PIXEL_SHADER_PROFILE = "ps_5_0";
     private const string COMPUTE_SHADER_PROFILE = "cs_5_0";
 
-    public static IVertexShader CompileVertexShader(IReadOnlyVirtualFileSystem fileSystem, DirectoryPath includePath, Device device, string source, string entryPoint, string name,
+    public static IVertexShader CompileVertexShader(IReadOnlyVirtualFileSystem fileSystem, VirtualDirectoryPath includePath, Device device, string source, string entryPoint, string name,
         [CallerMemberName] string? caller = null, [CallerFilePath] string? callerFile = null, [CallerLineNumber] int callerLine = 0)
     {
         var bytes = CompileVertexShader(fileSystem, includePath, source, entryPoint, name);
         return CreateVertexShader(bytes, device, caller, callerFile, callerLine);
     }
 
-    public static VertexShaderByteCode CompileVertexShader(IReadOnlyVirtualFileSystem fileSystem, DirectoryPath includePath, string source, string entryPoint, string name)
+    public static VertexShaderByteCode CompileVertexShader(IReadOnlyVirtualFileSystem fileSystem, VirtualDirectoryPath includePath, string source, string entryPoint, string name)
     {
         var byteCode = Compile(fileSystem, includePath, source, entryPoint, name, VERTEX_SHADER_PROFILE);
         return new VertexShaderByteCode(byteCode);
@@ -57,14 +57,14 @@ public static class ShaderCompiler
         return new VertexShader(byteCode.Bytes, shader);
     }
 
-    public static IPixelShader CompilePixelShader(IReadOnlyVirtualFileSystem fileSystem, DirectoryPath includePath, Device device, string source, string entryPoint, string name,
+    public static IPixelShader CompilePixelShader(IReadOnlyVirtualFileSystem fileSystem, VirtualDirectoryPath includePath, Device device, string source, string entryPoint, string name,
         [CallerMemberName] string? caller = null, [CallerFilePath] string? callerFile = null, [CallerLineNumber] int callerLine = 0)
     {
         var byteCode = CompilePixelShader(fileSystem, includePath, source, entryPoint, name);
         return CreatePixelShader(byteCode, device, caller, callerFile, callerLine);
     }
 
-    public static PixelShaderByteCode CompilePixelShader(IReadOnlyVirtualFileSystem fileSystem, DirectoryPath includePath, string source, string entryPoint, string name)
+    public static PixelShaderByteCode CompilePixelShader(IReadOnlyVirtualFileSystem fileSystem, VirtualDirectoryPath includePath, string source, string entryPoint, string name)
     {
         var bytes = Compile(fileSystem, includePath, source, entryPoint, name, PIXEL_SHADER_PROFILE);
         return new PixelShaderByteCode(bytes);
@@ -77,14 +77,14 @@ public static class ShaderCompiler
         return new PixelShader(shader);
     }
 
-    public static IComputeShader CompileComputeShader(IReadOnlyVirtualFileSystem fileSystem, DirectoryPath includePath, Device device, string source, string entryPoint, string name,
+    public static IComputeShader CompileComputeShader(IReadOnlyVirtualFileSystem fileSystem, VirtualDirectoryPath includePath, Device device, string source, string entryPoint, string name,
         [CallerMemberName] string? caller = null, [CallerFilePath] string? callerFile = null, [CallerLineNumber] int callerLine = 0)
     {
         var common = CompileComputeShader(fileSystem, includePath, source, entryPoint, name);
         return CreateComputeShader(common, device, caller, callerFile, callerLine);
     }
 
-    public static ComputeShaderByteCode CompileComputeShader(IReadOnlyVirtualFileSystem fileSystem, DirectoryPath includePath, string source, string entryPoint, string name)
+    public static ComputeShaderByteCode CompileComputeShader(IReadOnlyVirtualFileSystem fileSystem, VirtualDirectoryPath includePath, string source, string entryPoint, string name)
     {
         var common = Compile(fileSystem, includePath, source, entryPoint, name, COMPUTE_SHADER_PROFILE);
         var (x, y, z) = QueryNumThreads(common.Bytes, name);
@@ -99,7 +99,7 @@ public static class ShaderCompiler
         return new ComputeShader(shader, byteCode.NumThreadsX, byteCode.NumThreadsY, byteCode.NumThreadsZ);
     }
 
-    private static ShaderByteCode Compile(IReadOnlyVirtualFileSystem fileSystem, DirectoryPath includePath, string source, string entryPoint, string name, string profile)
+    private static ShaderByteCode Compile(IReadOnlyVirtualFileSystem fileSystem, VirtualDirectoryPath includePath, string source, string entryPoint, string name, string profile)
     {
         using var includeResolver = new ShaderIncludeResolver(fileSystem, includePath);
 

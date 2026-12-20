@@ -46,7 +46,7 @@ internal class PostProcessPassTests
         using var depth = new DepthStencilBuffer(device, Size, Size, SampleCount);
         using var output = new RenderTarget(device, Size, Size, TextureFormat.R16G16B16A16_FLOAT);
         using var pass = new PostProcessPass(device);
-        using var shader = ShaderCompiler.CompilePixelShader(new InMemoryFileSystem(), string.Empty, device, DepthToRedShader, "PS", "DepthToRed.ps");
+        using var shader = ShaderCompiler.CompilePixelShader(VirtualFileSystem.Empty, VirtualDirectoryPath.Root, device, DepthToRedShader, "PS", "DepthToRed.ps");
         var effect = new PixelShaderPostProcess(shader);
 
         context.Clear(depth, 0.5f);

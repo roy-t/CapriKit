@@ -6,6 +6,7 @@ using CapriKit.AssetPipeline;
 using CapriKit.AssetPipeline.DirectX11;
 using CapriKit.DirectX11;
 using CapriKit.DirectX11.Debug;
+using CapriKit.IO;
 using CapriKit.Tests.Tool.Tests.Framework;
 using Microsoft.Extensions.Logging;
 
@@ -29,7 +30,13 @@ internal static class Services
         services.AddSingleton(Win32Application.Keyboard);
         services.AddSingleton(Win32Application.Mouse);
         services.AddDirectX11();
-        services.AddAssetPipeline(settings.ContentInput, settings.ContentOutput);
+        var input = new VirtualFileSystem.Builder()
+            .Mount(VirtualDirectoryPath.Root, new PhysicalFileSource(settings.ContentInput))
+            .Build();
+        var output = new VirtualFileSystem.Builder()
+            .Mount(VirtualDirectoryPath.Root, new PhysicalFileSource(settings.ContentOutput))
+            .Build();
+        services.AddAssetPipeline(input, output);
         services.AddDirectX11ShaderTranscoders();
         services.AddDirectX11TextureTranscoders();
         services.AddDirectX11ModelTranscoders();

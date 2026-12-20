@@ -7,25 +7,30 @@ internal class ReadOnlyVirtualFileSystemSpyTests
     [Test]
     public async Task OpenedFiles()
     {
-        var openedFile = new FilePath(@"D:\test_a.tmp");
-        var untouchedFile = new FilePath(@"D:\test_b.tmp");
-
-        var fileSystem = new InMemoryFileSystem();
-        fileSystem.CreateReadWrite(openedFile).Dispose();
-        fileSystem.CreateReadWrite(untouchedFile).Dispose();
+        var fileSystem = new VirtualFileSystem.Builder()
+            .Mount("/Lib", new InMemoryFileSource())
+            .Build();
+        fileSystem.CreateReadWrite("/Lib/a.txt").Dispose();
+        fileSystem.CreateReadWrite("/Lib/b.txt").Dispose();
 
         var sut = ((IReadOnlyVirtualFileSystem)fileSystem).SpyOn();
 
-        sut.OpenRead(openedFile).Dispose();
+        sut.OpenRead("Lib/a.txt").Dispose();
 
-        var actual = sut.OpenedFiles;
-        HashSet<FilePath> expected = [openedFile];
+        await Assert.That(sut.OpenedFiles).IsEquivalentTo([new VirtualFilePath("/Lib/a.txt")]);
+    }
 
-        var comparer = EqualityComparer<FilePath>.Create(
-            (x, y) => object.Equals(x, y),
-            obj => obj?.GetHashCode() ?? 0
-        );
+    [Test]
+    public async Task OpenedFiles_TryGetPhysicalPath()
+    {
+        var fileSystem = new VirtualFileSystem.Builder()
+            .Mount("/Lib", new PhysicalFileSource("C:/Assets"))
+            .Build();
 
-        await Assert.That(actual).IsEquivalentTo(expected, comparer);
+        var sut = ((IReadOnlyVirtualFileSystem)fileSystem).SpyOn();
+
+        sut.TryGetPhysicalPath("/Lib/a.blend", out _);
+
+        await Assert.That(sut.OpenedFiles).IsEquivalentTo([new VirtualFilePath("/Lib/a.blend")]);
     }
 }
