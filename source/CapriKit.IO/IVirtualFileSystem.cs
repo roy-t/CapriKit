@@ -1,4 +1,5 @@
 using CapriKit.IO.Watchers;
+using System.Diagnostics.CodeAnalysis;
 
 namespace CapriKit.IO;
 
@@ -7,17 +8,17 @@ public interface IVirtualFileSystem : IReadOnlyVirtualFileSystem
     /// <summary>
     /// Creates a new file if it does not exist, including the entire directory structure. If the file does exists it is overwritten.
     /// </summary>
-    Stream CreateReadWrite(FilePath file);
+    Stream CreateReadWrite(VirtualFilePath file);
 
     /// <summary>
     /// Opens an existing file for writing data to the end of the file. Throws an exception if the file does not exist.
     /// </summary>
-    Stream AppendWrite(FilePath file);
+    Stream AppendWrite(VirtualFilePath file);
 
     /// <summary>
     /// Deletes an existing file. Nothing happens if the file does not exist.
     /// </summary>
-    void Delete(FilePath file);
+    void Delete(VirtualFilePath file);
 }
 
 public interface IReadOnlyVirtualFileSystem
@@ -25,42 +26,44 @@ public interface IReadOnlyVirtualFileSystem
     /// <summary>
     /// Opens an existing file for reading. Throws an exception if the file does not exist.
     /// </summary>
-    Stream OpenRead(FilePath file);
+    Stream OpenRead(VirtualFilePath file);
 
     /// <summary>
     /// Returns true if the file exists, false otherwise.
     /// </summary>
-    bool Exists(FilePath file);
+    bool Exists(VirtualFilePath file);
 
     /// <summary>
     /// Returns the file size in bytes. Throws an exception if the file does not exist.
     /// </summary>
-    long SizeInBytes(FilePath file);
+    long SizeInBytes(VirtualFilePath file);
 
     /// <summary>
     /// Returns when the file was last changed, in local time. Throws an exception if the file does not exist.
     /// </summary>
-    DateTime LastWriteTime(FilePath file);
+    DateTime LastWriteTime(VirtualFilePath file);
 
     /// <summary>
     /// Lists all files in the given directory. Throws an exception if the directory does not exist.
     /// </summary>
-    IReadOnlyList<FilePath> List(DirectoryPath directory);
+    IReadOnlyList<VirtualFilePath> List(VirtualDirectoryPath directory);
 
     /// <summary>
     /// Watches for changes in the given subdirectory.
     /// </summary>
-    IVirtualFileSystemWatcher Watch(DirectoryPath directory, bool includeSubDirectories = true);
+    IVirtualFileSystemWatcher Watch(VirtualDirectoryPath directory, bool includeSubDirectories = true);
 
     /// <summary>
-    /// Determines the absolute path of the given relative path, depending on the file system type
-    /// this can be resolved using the CWD or another method.
+    /// Determines the absolute path of the given relative path, relative paths are relative to the root of the file system.
     /// </summary>
-    DirectoryPath GetAbsolutePath(DirectoryPath directory);
+    VirtualDirectoryPath GetAbsolutePath(VirtualDirectoryPath directory);
 
     /// <summary>
-    /// Determines the absolute path of the given relative path, depending on the file system type
-    /// this can be resolved using the CWD or another method.
+    /// Determines the absolute path of the given relative path, relative paths are relative to the root of the file system.
     /// </summary>
-    FilePath GetAbsolutePath(FilePath filePath);
+    VirtualFilePath GetAbsolutePath(VirtualFilePath file);
+
+    bool TryGetPhysicalPath(VirtualFilePath file, [NotNullWhen(true)] out FilePath? physicalPath);
+
+    bool TryGetVirtualPath(FilePath physicalPath, [NotNullWhen(true)] out VirtualFilePath? virtualPath);
 }

@@ -7,27 +7,17 @@ internal class VirtualFileSystemSpyTests
     [Test]
     public async Task OpenedFiles()
     {
-        var openedFile = new FilePath(@"D:\test_a.tmp");
-        var untouchedFile = new FilePath(@"D:\test_b.tmp");
-        var createdFile = new FilePath(@"D:\test_c.tmp");
-
-        var fileSystem = new InMemoryFileSystem();
-        fileSystem.CreateReadWrite(openedFile).Dispose();
-        fileSystem.CreateReadWrite(untouchedFile).Dispose();
+        var fileSystem = new VirtualFileSystem.Builder()
+            .Mount("/Lib", new InMemoryFileSource())
+            .Build();
+        fileSystem.CreateReadWrite("/Lib/a.txt").Dispose();
+        fileSystem.CreateReadWrite("/Lib/b.txt").Dispose();
 
         var sut = fileSystem.SpyOn();
 
-        sut.OpenRead(openedFile).Dispose();
-        sut.CreateReadWrite(createdFile).Dispose();
+        sut.OpenRead("/Lib/a.txt").Dispose();
+        sut.CreateReadWrite("/Lib/c.txt").Dispose();
 
-        var actual = sut.OpenedFiles;
-        HashSet<FilePath> expected = [openedFile, createdFile];
-
-        var comparer = EqualityComparer<FilePath>.Create(
-            (x, y) => object.Equals(x, y),
-            obj => obj?.GetHashCode() ?? 0
-        );
-
-        await Assert.That(actual).IsEquivalentTo(expected, comparer);
+        await Assert.That(sut.OpenedFiles).IsEquivalentTo([new VirtualFilePath("/Lib/a.txt"), new VirtualFilePath("/Lib/c.txt")]);
     }
 }

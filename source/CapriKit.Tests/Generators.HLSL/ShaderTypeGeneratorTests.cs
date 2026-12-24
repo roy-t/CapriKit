@@ -30,6 +30,7 @@ internal class ShaderTypeGeneratorTests
         ];
 
         await Assert.That(GeneratorSubject.OfType<ShaderTypeGenerator>())
+            .WithSources(AssetGeneratorSources.Create("C:/project/Assets/Shaders"))
             .WithAdditionalFiles(additionalFiles)
             .WithPackageReferences(packageReferences)
             .Generates(generatedFiles);
@@ -40,7 +41,7 @@ internal class ShaderTypeGeneratorTests
     {
         IEnumerable<(string fileName, SourceText content)> additionalFiles =
         [
-            new (@"C:/project/CapriKit.Generators.HLSL.json", SourceText.From(ContentRootConfigJson, Encoding.UTF8)),
+            new (@"C:/project/CapriKit.Generators.HLSL.json", SourceText.From(ConfigJson, Encoding.UTF8)),
             new (@"C:/project/Assets/Basic.hlsl", SourceText.From(ShaderInContentRoot, Encoding.UTF8))
         ];
 
@@ -50,6 +51,27 @@ internal class ShaderTypeGeneratorTests
         ];
 
         await Assert.That(GeneratorSubject.OfType<ShaderTypeGenerator>())
+            .WithSources(AssetGeneratorSources.Create("C:/project/Assets"))
+            .WithAdditionalFiles(additionalFiles)
+            .Generates(generatedFiles);
+    }
+
+    [Test]
+    public async Task Execute_WithMountPoint()
+    {
+        IEnumerable<(string fileName, SourceText content)> additionalFiles =
+        [
+            new (@"C:/project/CapriKit.Generators.HLSL.json", SourceText.From(ConfigJson, Encoding.UTF8)),
+            new (@"C:/project/Assets/Basic.hlsl", SourceText.From(ShaderInContentRoot, Encoding.UTF8))
+        ];
+
+        IEnumerable<(string fileName, SourceText content)> generatedFiles =
+        [
+           new (@"Basic.Hlsl.g.cs", SourceText.From(ExpectedMountPointSource, Encoding.UTF8))
+        ];
+
+        await Assert.That(GeneratorSubject.OfType<ShaderTypeGenerator>())
+            .WithSources(AssetGeneratorSources.Create("C:/project/Assets", "/MyGame"))
             .WithAdditionalFiles(additionalFiles)
             .Generates(generatedFiles);
     }
@@ -60,7 +82,7 @@ internal class ShaderTypeGeneratorTests
         const string brokenShaderPath = @"C:/project/Assets/Broken.hlsl";
         IEnumerable<(string fileName, SourceText content)> additionalFiles =
         [
-            new (@"C:/project/CapriKit.Generators.HLSL.json", SourceText.From(ContentRootConfigJson, Encoding.UTF8)),
+            new (@"C:/project/CapriKit.Generators.HLSL.json", SourceText.From(ConfigJson, Encoding.UTF8)),
             new (brokenShaderPath, SourceText.From(ShaderWithMissingInclude, Encoding.UTF8)),
             new (@"C:/project/Assets/Basic.hlsl", SourceText.From(ShaderInContentRoot, Encoding.UTF8))
         ];
@@ -77,6 +99,7 @@ internal class ShaderTypeGeneratorTests
         ];
 
         await Assert.That(GeneratorSubject.OfType<ShaderTypeGenerator>())
+            .WithSources(AssetGeneratorSources.Create("C:/project/Assets"))
             .WithAdditionalFiles(additionalFiles)
             .Generates(generatedFiles, diagnostics);
     }
@@ -90,13 +113,6 @@ internal class ShaderTypeGeneratorTests
         };
         """;
 
-    private const string ContentRootConfigJson = """
-        {
-          "targetNamespace": "MyGame.Shaders",
-          "contentRoot": "Assets"
-        }
-        """;
-
     private const string ShaderInContentRoot = """
         sampler TextureSampler : register(s0);
         """;
@@ -105,7 +121,17 @@ internal class ShaderTypeGeneratorTests
         namespace MyGame.Shaders;
         public class Basic
         {
-            public const string Path = "Basic.hlsl";
+            public static readonly global::CapriKit.IO.VirtualFilePath Path = new("Basic.hlsl");
+            public const uint TextureSampler = 0;
+        }
+
+        """;
+
+    private const string ExpectedMountPointSource = """
+        namespace MyGame.Shaders;
+        public class Basic
+        {
+            public static readonly global::CapriKit.IO.VirtualFilePath Path = new("/MyGame/Basic.hlsl");
             public const uint TextureSampler = 0;
         }
 
@@ -113,8 +139,7 @@ internal class ShaderTypeGeneratorTests
 
     private const string ConfigJson = """
         {
-          "targetNamespace": "MyGame.Shaders",
-          "contentRoot": "Assets/Shaders"
+          "targetNamespace": "MyGame.Shaders"
         }
         """;
 
@@ -179,7 +204,7 @@ internal class ShaderTypeGeneratorTests
         namespace MyGame.Shaders.Utils;
         public class Defines
         {
-            public const string Path = "utils/Defines.hlsl";
+            public static readonly global::CapriKit.IO.VirtualFilePath Path = new("utils/Defines.hlsl");
             [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Explicit, Size = 16)]
             public struct Defined
             {
@@ -198,7 +223,7 @@ internal class ShaderTypeGeneratorTests
         namespace MyGame.Shaders.Lines;
         public class LineShader
         {
-            public const string Path = "Lines/LineShader.hlsl";
+            public static readonly global::CapriKit.IO.VirtualFilePath Path = new("Lines/LineShader.hlsl");
             public const uint TextureSampler = 0;
             [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Explicit, Size = 16)]
             public struct VsInput

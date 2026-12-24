@@ -68,17 +68,13 @@ internal static class AssetEncoder
 
     private static void WriteDependencies(PipeWriter writer, ReadOnlyVirtualFileSystemSpy spy)
     {
-        // Store dependencies relative to the root of the input file system
-        var root = spy.GetAbsolutePath(DirectoryPath.Empty);
-        var dependencies = spy.OpenedFiles
-            .Select(file => spy.GetAbsolutePath(file).GetPathRelativeTo(root))
-            .ToHashSet();
+        var dependencies = spy.OpenedFiles;
 
         writer.Write(dependencies.Count);
         foreach (var dependency in dependencies)
         {
             writer.Write(spy.LastWriteTime(dependency).Ticks);
-            writer.Write(dependency);
+            writer.Write(dependency.ToString());
         }
     }
 }

@@ -5,9 +5,6 @@ namespace CapriKit.Tests.Tool.Console;
 
 internal class ToolSettings : CommandSettings
 {
-    [CommandOption("--content-input <PATH>", true)]
-    public string ContentInput { get; init; } = string.Empty;
-
     [CommandOption("--content-output <PATH>", true)]
     public string ContentOutput { get; init; } = string.Empty;
 

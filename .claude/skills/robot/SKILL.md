@@ -17,7 +17,6 @@ Always run from the repository root in PowerShell. The executable is in `.build\
 dotnet build source\CapriKit.Tests.Tool -c Release   # or -c Debug, see below
 $bin = "$PWD\.build\bin\CapriKit.Tests.Tool-Release"
 & "$bin\CapriKit.Tests.Tool.exe" robot RenderModelTest `
-    --content-input "$PWD\source\CapriKit.AssetLibrary\Assets" `
     --content-output "$bin\Assets" `
     --results-directory "$PWD\.build\robot\baseline" 2>&1 | Select-Object -Last 20
 ```
@@ -27,13 +26,13 @@ $bin = "$PWD\.build\bin\CapriKit.Tests.Tool-Release"
 - **Release** for performance measurements. **Debug** for correctness: it enables the D3D11 debug layer, which turns every warning (invalid state, wrong bindings, leaks) into an exception. Debug timings are not representative.
 - `.build` is git-ignored, so `.build\robot\<label>` is a good place for results. Use one directory per experiment (`baseline`, `after-change`, ...) so you can compare runs.
 - `CapriKit.Tests.Tool.exe robot --help` lists the parameters.
+- Source assets need no parameter: every asset library is mounted at its generated `MountPoint` (for example `/CapriKit.AssetLibrary`) from its `SourceDirectory` in `source\`, or from the copy in `<bin>\Assets\<library>` when that directory does not exist. Asset ids in the log therefore look like `/CapriKit.AssetLibrary/Shaders/ModelShader.hlsl`.
 
 ## Parameters
 
 | Parameter | Required | Default | Meaning |
 |---|---|---|---|
 | `<TEST_CLASS>` | yes | | Class name of the scene, e.g. `ShaderTest`. |
-| `--content-input <PATH>` | yes | | Source assets, always `source\CapriKit.AssetLibrary\Assets`. |
 | `--content-output <PATH>` | yes | | Where compiled assets are cached, use `<bin>\Assets`. |
 | `--warmup <DURATION>` | no | `00:00:05` | Time the scene runs before measuring, format `hh:mm:ss[.fffffff]`. A bare number means days. |
 | `--results-directory <PATH>` | no | `AutomatedTestResults` | Output folder, created if missing. Relative paths resolve against the working directory. |

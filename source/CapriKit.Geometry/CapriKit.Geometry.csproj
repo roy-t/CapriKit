@@ -11,4 +11,8 @@
     <AdditionalFiles Include="CapriKit.Generators.AssetHandles.json" />
     <AdditionalFiles Include="Blender/export_ckt.py" CopyToOutputDirectory="Always"/>
   </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="CapriKit.AssetSourceDirectory" Value="$(MSBuildProjectDirectory)\Blender" />
+  </ItemGroup>
 </Project>

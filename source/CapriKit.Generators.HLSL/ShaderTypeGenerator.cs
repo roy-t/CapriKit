@@ -35,27 +35,37 @@ internal sealed class ShaderTypeGenerator : IIncrementalGenerator
             .Select(static (text, cancellationToken) => BuildMetaData(text, cancellationToken))
             .Collect();
 
-        var provider = shadersProvider.Combine(configurationProvider);
+        var provider = shadersProvider.Combine(configurationProvider).Combine(AssetMetadata.CreateProvider(context));
         context.RegisterSourceOutput(provider, static (context, input) =>
         {
-            if (input.Right.Configuration == null || input.Right.Error != ConfigError.None)
+            var ((shaders, result), assetMetadata) = input;
+            if (result.Configuration is not { } config || result.Error != ConfigError.None)
             {
-                Reporters.ReportConfigDiagnostic(context, input.Right, ConfigTypeGenerator.GeneratorConfigurationFile);
+                Reporters.ReportConfigDiagnostic(context, result, ConfigTypeGenerator.GeneratorConfigurationFile);
                 return;
             }
 
-            if (input.Left.Length == 0)
+            if (!Reporters.ReportMetadataDiagnostics(context, assetMetadata))
+            {
+                return;
+            }
+
+            if (shaders.Length == 0)
             {
                 Reporters.ReportNoOp(context, "Please double check that your .hlsl files are added to your project: `<ItemGroup><AdditionalFiles Include=\"shader.hlsl\"/></ItemGroup>`");
                 return;
             }
 
-            var config = PatchConfig(input.Right);
-            var includeResolver = new IncludeResolver(input.Left);
+            var includeResolver = new IncludeResolver(shaders);
 
-
-            foreach (var (path, shader) in input.Left)
+            foreach (var (path, shader) in shaders)
             {
+                if (!assetMetadata.Contains(path))
+                {
+                    Reporters.ReportFileOutsideSourceDirectory(context, assetMetadata, path);
+                    continue;
+                }
+
                 if (shader != null)
                 {
                     foreach (var include in includeResolver.GetMissingIncludes(path, shader))
@@ -69,11 +79,11 @@ internal sealed class ShaderTypeGenerator : IIncrementalGenerator
 
                 try
                 {
-                    if (ShaderClassBuilder.TryGenerateShader(path, shader, includeResolver, config, out var result))
+                    if (ShaderClassBuilder.TryGenerateShader(path, shader, includeResolver, config, assetMetadata, out var classText))
                     {
-                        var relativePath = SourceCodeUtils.GetRelativePath(config.AbsoluteContentRoot, path);
+                        var relativePath = SourceCodeUtils.GetRelativePath(assetMetadata.SourceDirectory!, path);
                         var hintName = $"{SourceCodeUtils.CreateValidNamespace(relativePath)}.g.cs";
-                        context.AddSource(hintName, result);
+                        context.AddSource(hintName, classText);
                     }
                     else
                     {
@@ -91,13 +101,5 @@ internal sealed class ShaderTypeGenerator : IIncrementalGenerator
                 }
             }
         });
-    }
-
-    private static GeneratorConfiguration PatchConfig(ConfigResult<GeneratorConfiguration> result)
-    {
-        var config = result.Configuration ?? throw new NullReferenceException(nameof(result.Configuration));
-        var configDirectory = Path.GetDirectoryName(result.ConfigPath);
-        var contentRoot = Path.Combine(configDirectory, config.ContentRoot);
-        return config with { AbsoluteContentRoot = contentRoot };
     }
 }
