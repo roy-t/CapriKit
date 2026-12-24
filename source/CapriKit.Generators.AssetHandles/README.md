@@ -32,4 +32,4 @@ Add the assets to your `.csproj` file:
 </ItemGroup>
 ```
 
-In this example the path to `BasicShader.hlsl` is stored in the field `CapriKit.AssetLibrary.Shaders.BasicShader.hlsl`. The path is relative to the content root. If you use `CapriKit.IO` you can mount the `Assets` folder at the root (`/`) of a `VirtualFileSystem` to access your files.
+In this example the path to `BasicShader.hlsl` is stored in the field `CapriKit.AssetLibrary.Shaders.BasicShader.hlsl` and the path is relative to the content root (so the value is `Shaders\BasicShader.hlsl`).
