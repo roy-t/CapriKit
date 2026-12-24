@@ -1,8 +1,35 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>$(TargetFramework)-windows</TargetFramework>
   </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\CapriKit.DirectX11\CapriKit.DirectX11.csproj" />
+    <ProjectReference Include="..\CapriKit.Generators.HLSL\CapriKit.Generators.HLSL.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="..\CapriKit.Generators.AssetHandles\CapriKit.Generators.AssetHandles.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="Assets\Shaders\Placeholder.hlsl" CopyToOutputDirectory="Always" />
+  </ItemGroup>
+
+  <!-- Copy the assets to Assets\<ProjectName>\ here and in the consumer's output, so that every asset library has its own folder -->
+  <ItemGroup>
+    <AdditionalFiles Update="Assets\**"
+                     TargetPath="Assets\$(MSBuildProjectName)\$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)\Assets\', '%(FullPath)'))"
+                     Pack="true"
+                     PackagePath="contentFiles\any\any\Assets\$(MSBuildProjectName)\$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)\Assets\', '%(RootDir)%(Directory)'))"
+                     PackageCopyToOutput="true"
+                     BuildAction="None" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="CapriKit.AssetSourceDirectory" Value="$(MSBuildProjectDirectory)\Assets" />
+    <AssemblyMetadata Include="CapriKit.AssetMountPoint" Value="/$(MSBuildProjectName)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="CapriKit.Generators.HLSL.json" />
+    <AdditionalFiles Include="CapriKit.Generators.AssetHandles.json" />
   </ItemGroup>
 </Project>

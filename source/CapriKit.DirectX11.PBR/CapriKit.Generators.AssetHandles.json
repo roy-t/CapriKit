@@ -1,0 +1,4 @@
+{
+  "targetNamespace": "CapriKit.DirectX11.PBR.AssetHandles",
+  "includedExtensions": [".hlsl"]
+}

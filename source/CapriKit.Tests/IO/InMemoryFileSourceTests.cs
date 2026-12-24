@@ -15,6 +15,24 @@ internal class InMemoryFileSourceTests
     }
 
     [Test]
+    public async Task OpenRead_IndependentReaders()
+    {
+        var sut = new InMemoryFileSource();
+        var file = new VirtualFilePath("file.bin");
+        using (var writer = sut.CreateReadWrite(file))
+        {
+            writer.Write([1, 2, 3]);
+        }
+
+        using var first = sut.OpenRead(file);
+        using var second = sut.OpenRead(file);
+        first.ReadByte();
+        first.ReadByte();
+
+        await Assert.That(second.ReadByte()).IsEqualTo(1);
+    }
+
+    [Test]
     public async Task Watch()
     {
         var sut = new InMemoryFileSource();

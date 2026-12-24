@@ -3,66 +3,103 @@ using System.Diagnostics.CodeAnalysis;
 
 namespace CapriKit.IO;
 
+/// <summary>
+/// A file source that keeps all files in memory, intended for tests. All methods are thread-safe, but a file
+/// can only be written by one stream at a time, and a stream opened for reading sees the file as it was when the
+/// last writer disposed its stream.
+/// </summary>
 public sealed class InMemoryFileSource : IFileSource
 {
     private record InMemoryFile(InMemoryFileStream Stream, DateTime LastWriteTime);
+    private readonly Lock Gate = new();
     private readonly Dictionary<VirtualFilePath, InMemoryFile> Files = [];
     private readonly List<InMemoryFileSourceWatcher> Watchers = [];
 
     public bool Exists(VirtualFilePath relativePath)
     {
-        return Files.ContainsKey(Canonicalize(relativePath));
+        lock (Gate)
+        {
+            return Files.ContainsKey(Canonicalize(relativePath));
+        }
     }
 
     public long SizeInBytes(VirtualFilePath relativePath)
     {
-        return FindOrThrow(relativePath).Stream.Length;
+        lock (Gate)
+        {
+            return FindOrThrow(relativePath).Stream.Length;
+        }
     }
 
     public DateTime LastWriteTime(VirtualFilePath relativePath)
     {
-        return FindOrThrow(relativePath).LastWriteTime;
+        lock (Gate)
+        {
+            return FindOrThrow(relativePath).LastWriteTime;
+        }
     }
 
     public Stream OpenRead(VirtualFilePath relativePath)
     {
-        var stream = FindOrThrow(relativePath).Stream;
-        stream.Position = 0;
-        return stream;
+        lock (Gate)
+        {
+            return new MemoryStream(FindOrThrow(relativePath).Stream.ToArray(), writable: false);
+        }
     }
 
     public Stream CreateReadWrite(VirtualFilePath relativePath)
     {
         var file = Canonicalize(relativePath);
-        if (Files.TryGetValue(file, out var existing))
+        InMemoryFileStream stream;
+        FileSystemChangeKind kind;
+        lock (Gate)
         {
-            Files[file] = existing with { LastWriteTime = DateTime.Now };
-            existing.Stream.SetLength(0);
-            existing.Stream.Position = 0;
-            RaiseChange(file, FileSystemChangeKind.Changed);
-            return existing.Stream;
+            if (Files.TryGetValue(file, out var existing))
+            {
+                Files[file] = existing with { LastWriteTime = DateTime.Now };
+                stream = existing.Stream;
+                stream.SetLength(0);
+                stream.Position = 0;
+                kind = FileSystemChangeKind.Changed;
+            }
+            else
+            {
+                stream = new InMemoryFileStream();
+                Files.Add(file, new InMemoryFile(stream, DateTime.Now));
+                kind = FileSystemChangeKind.Created;
+            }
         }
 
-        var stream = new InMemoryFileStream();
-        Files.Add(file, new InMemoryFile(stream, DateTime.Now));
-        RaiseChange(file, FileSystemChangeKind.Created);
+        RaiseChange(file, kind);
         return stream;
     }
 
     public Stream AppendWrite(VirtualFilePath relativePath)
     {
         var file = Canonicalize(relativePath);
-        var existing = FindOrThrow(file);
-        Files[file] = existing with { LastWriteTime = DateTime.Now };
-        existing.Stream.Position = existing.Stream.Length;
+        InMemoryFileStream stream;
+        lock (Gate)
+        {
+            var existing = FindOrThrow(file);
+            Files[file] = existing with { LastWriteTime = DateTime.Now };
+            stream = existing.Stream;
+            stream.Position = stream.Length;
+        }
+
         RaiseChange(file, FileSystemChangeKind.Changed);
-        return existing.Stream;
+        return stream;
     }
 
     public void Delete(VirtualFilePath relativePath)
     {
         var file = Canonicalize(relativePath);
-        if (Files.Remove(file))
+        bool removed;
+        lock (Gate)
+        {
+            removed = Files.Remove(file);
+        }
+
+        if (removed)
         {
             RaiseChange(file, FileSystemChangeKind.Deleted);
         }
@@ -71,13 +108,19 @@ public sealed class InMemoryFileSource : IFileSource
     public IReadOnlyList<VirtualFilePath> List(VirtualDirectoryPath relativeDirectory)
     {
         var directory = Canonicalize(relativeDirectory);
-        return [.. Files.Keys.Where(file => file.Directory.Equals(directory))];
+        lock (Gate)
+        {
+            return [.. Files.Keys.Where(file => file.Directory.Equals(directory))];
+        }
     }
 
     public IVirtualFileSystemWatcher Watch(VirtualDirectoryPath relativeDirectory, bool includeSubDirectories)
     {
         var watcher = new InMemoryFileSourceWatcher(this, Canonicalize(relativeDirectory), includeSubDirectories);
-        Watchers.Add(watcher);
+        lock (Gate)
+        {
+            Watchers.Add(watcher);
+        }
         return watcher;
     }
 
@@ -119,10 +162,24 @@ public sealed class InMemoryFileSource : IFileSource
         throw new FileNotFoundException(null, relativePath.ToString());
     }
 
+    private void RemoveWatcher(InMemoryFileSourceWatcher watcher)
+    {
+        lock (Gate)
+        {
+            Watchers.Remove(watcher);
+        }
+    }
+
     private void RaiseChange(VirtualFilePath file, FileSystemChangeKind kind)
     {
+        InMemoryFileSourceWatcher[] watchers;
+        lock (Gate)
+        {
+            watchers = [.. Watchers];
+        }
+
         var @event = new VirtualFileSystemEvent(file, kind);
-        foreach (var watcher in Watchers.ToArray())
+        foreach (var watcher in watchers)
         {
             watcher.Notify(this, @event);
         }
@@ -144,7 +201,7 @@ public sealed class InMemoryFileSource : IFileSource
 
         public void Stop()
         {
-            owner.Watchers.Remove(this);
+            owner.RemoveWatcher(this);
         }
 
         internal void Notify(object sender, VirtualFileSystemEvent @event)

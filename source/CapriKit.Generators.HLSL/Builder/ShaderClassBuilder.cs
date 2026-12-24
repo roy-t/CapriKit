@@ -9,7 +9,7 @@ namespace CapriKit.Generators.HLSL.Builder;
 
 internal static class ShaderClassBuilder
 {
-    public static bool TryGenerateShader(string path, ShaderMetadata? metadata, IncludeResolver includeResolver, GeneratorConfiguration config, [NotNullWhen(true)] out SourceText? classText)
+    public static bool TryGenerateShader(string path, ShaderMetadata? metadata, IncludeResolver includeResolver, GeneratorConfiguration config, AssetMetadata assetMetadata, [NotNullWhen(true)] out SourceText? classText)
     {
         classText = default;
         if (metadata == null)
@@ -27,13 +27,13 @@ internal static class ShaderClassBuilder
             // A type defined in includes.hlsl will be defined inside the Include class
             // For every include in a file we add `using static path.to.Includes;` so
             // that references work.
-            var (@namespace, @class) = IncludeToClass(includePath, include, config);
+            var (@namespace, @class) = IncludeToClass(includePath, include, config, assetMetadata);
             builder.WriteUsingStatic(@namespace, @class);
         }
 
-        builder.WriteNamespace(GetNamespace(path, config));
+        builder.WriteNamespace(GetNamespace(path, config, assetMetadata));
         builder.OpenClass(Modifiers.Public, GetClassName(path));
-        builder.WriteField(Modifiers.Public | Modifiers.Const, "string", "Path", ToLiteral(GetRelativePath(config.AbsoluteContentRoot, path)));
+        builder.WriteField(Modifiers.Public | Modifiers.Static | Modifiers.ReadOnly, "global::CapriKit.IO.VirtualFilePath", "Path", $"new({ToLiteral(assetMetadata.ToVirtualPath(path))})");
 
         // Write any variable (uniform)
         foreach (var variable in metadata.Variables)
@@ -76,18 +76,18 @@ internal static class ShaderClassBuilder
     }
 
 
-    private static (string @namespace, string @class) IncludeToClass(string path, ShaderMetadata include, GeneratorConfiguration config)
+    private static (string @namespace, string @class) IncludeToClass(string path, ShaderMetadata include, GeneratorConfiguration config, AssetMetadata assetMetadata)
     {
-        var @namespace = GetNamespace(path, config);
+        var @namespace = GetNamespace(path, config, assetMetadata);
         var @class = GetClassName(path);
         return (@namespace, @class);
     }
 
-    public static string GetNamespace(string path, GeneratorConfiguration config)
+    public static string GetNamespace(string path, GeneratorConfiguration config, AssetMetadata assetMetadata)
     {
-        // The trailing separator makes Uri treat this as a directory, matching the content root
+        // The trailing separator makes Uri treat this as a directory, matching the source directory
         var directory = Path.GetDirectoryName(path) + Path.DirectorySeparatorChar;
-        var directoryRelativeToContentRoot = GetRelativePath(config.AbsoluteContentRoot, directory);
+        var directoryRelativeToContentRoot = GetRelativePath(assetMetadata.SourceDirectory!, directory);
         var subNamespace = CreateValidNamespace(directoryRelativeToContentRoot);
 
         // A shader directly in the content root has no sub-namespace; avoid a trailing dot.

@@ -43,7 +43,7 @@ public sealed class CKTModelTranscoder(Device device, BlenderConfiguration confi
     private async Task RunExportScript(string blendFile, string collection, string outputFile)
     {
         // The asset handle is relative to the Blender content root, which is copied to the output directory
-        var script = Path.Combine(AppContext.BaseDirectory, "Blender", ExportCkt.py);
+        var script = Path.Combine(AppContext.BaseDirectory, "Blender", ExportCkt.py.ToString());
         var startInfo = new ProcessStartInfo(config.PathToBlenderExecutable)
         {
             // --factory-startup ignores user add-ons and preferences so exports are reproducible
