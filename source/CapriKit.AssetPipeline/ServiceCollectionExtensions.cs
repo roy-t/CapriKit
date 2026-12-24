@@ -7,13 +7,13 @@ namespace CapriKit.AssetPipeline;
 
 public static class ServiceCollectionExtensions
 {
-    public static IServiceCollection AddAssetPipeline(this IServiceCollection services, IReadOnlyVirtualFileSystem inputFileSystem, IVirtualFileSystem outputFileSystem)
+    public static IServiceCollection AddAssetPipeline(this IServiceCollection services, Func<IServiceProvider, IReadOnlyVirtualFileSystem> inputFileSystemFactory, Func<IServiceProvider, IVirtualFileSystem> outputFileSystemFactory)
     {
         services.TryAddSingleton<AssetManager>(sp =>
         {
             var logFactory = sp.GetRequiredService<ILoggerFactory>();
             var transcoders = sp.GetServices<IAssetTranscoder>();
-            return new AssetManager(logFactory, inputFileSystem, outputFileSystem, transcoders);
+            return new AssetManager(logFactory, inputFileSystemFactory(sp), outputFileSystemFactory(sp), transcoders);
         });
         return services;
     }

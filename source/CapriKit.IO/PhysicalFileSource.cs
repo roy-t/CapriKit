@@ -1,13 +1,21 @@
 using CapriKit.IO.Watchers;
+using Microsoft.Extensions.Logging;
 using System.Diagnostics.CodeAnalysis;
 
 namespace CapriKit.IO;
 
 public sealed class PhysicalFileSource : IFileSource
 {
-    public PhysicalFileSource(DirectoryPath root)
+    private readonly ILogger? Logger;
+
+    /// <summary>
+    /// Creates a file source for the files in <paramref name="root"/>, a relative root is relative to the current directory.
+    /// Errors of the watchers created by <see cref="Watch"/>, such as a lost connection or too many changes at once, are logged to <paramref name="logger"/>.
+    /// </summary>
+    public PhysicalFileSource(DirectoryPath root, ILogger? logger = null)
     {
         Root = root.IsAbsolute ? root : root.ToAbsolute(Environment.CurrentDirectory);
+        Logger = logger;
     }
 
     public DirectoryPath Root { get; }
@@ -197,6 +205,7 @@ public sealed class PhysicalFileSource : IFileSource
             Watcher.Changed += (_, e) => Raise(e.FullPath, FileSystemChangeKind.Changed);
             Watcher.Deleted += (_, e) => Raise(e.FullPath, FileSystemChangeKind.Deleted);
             Watcher.Renamed += (_, e) => Raise(e.FullPath, FileSystemChangeKind.Renamed);
+            Watcher.Error += (_, e) => source.Logger?.LogError(e.GetException(), "Watcher for directory {Directory} failed, changes might have been missed", directory);
             Watcher.EnableRaisingEvents = true;
         }
 

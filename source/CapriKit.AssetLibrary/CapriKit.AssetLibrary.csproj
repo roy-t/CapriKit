@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>$(TargetFramework)-windows</TargetFramework>
   </PropertyGroup>
@@ -25,9 +25,19 @@
     <AdditionalFiles Include="Assets\Textures\text_logo.png" CopyToOutputDirectory="Always" />
   </ItemGroup>
 
-  <!-- Ship the assets as content files that are copied to the consumer's output, like CopyToOutputDirectory does here -->
+  <!-- Copy the assets to Assets\<ProjectName>\ here and in the consumer's output, so that every asset library has its own folder -->
   <ItemGroup>
-    <AdditionalFiles Update="Assets\**" Pack="true" PackagePath="contentFiles\any\any\%(RelativeDir)" PackageCopyToOutput="true" BuildAction="None" />
+    <AdditionalFiles Update="Assets\**"
+                     TargetPath="Assets\$(MSBuildProjectName)\$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)\Assets\', '%(FullPath)'))"
+                     Pack="true"
+                     PackagePath="contentFiles\any\any\Assets\$(MSBuildProjectName)\$([MSBuild]::MakeRelative('$(MSBuildProjectDirectory)\Assets\', '%(RootDir)%(Directory)'))"
+                     PackageCopyToOutput="true"
+                     BuildAction="None" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="CapriKit.AssetSourceDirectory" Value="$(MSBuildProjectDirectory)\Assets" />
+    <AssemblyMetadata Include="CapriKit.AssetMountPoint" Value="/$(MSBuildProjectName)" />
   </ItemGroup>
 
   <ItemGroup>
