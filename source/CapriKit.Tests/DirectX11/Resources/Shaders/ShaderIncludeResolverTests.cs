@@ -21,19 +21,6 @@ internal class ShaderIncludeResolverTests
         await Assert.That(new StreamReader(common).ReadToEnd()).IsEqualTo("// common");
     }
 
-    [Test]
-    public async Task Open_AbsoluteInclude()
-    {
-        var source = new InMemoryFileSource();
-        await WriteText(source, "Common.hlsl", "// common");
-        var fileSystem = new VirtualFileSystem.Builder().Mount("/OtherLib", source).Build();
-        using var sut = new ShaderIncludeResolver(fileSystem, "/Lib/Shaders");
-
-        using var common = sut.Open(IncludeType.Local, "/OtherLib/Common.hlsl", null);
-
-        await Assert.That(new StreamReader(common).ReadToEnd()).IsEqualTo("// common");
-    }
-
     private static async Task WriteText(InMemoryFileSource source, string path, string text)
     {
         using var stream = source.CreateReadWrite(path);

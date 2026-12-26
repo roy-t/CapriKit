@@ -134,6 +134,8 @@ public static class IOUtilities
         };
     }
 
+    // Resolves '.' and '..' segments and collapses repeated separators of an absolute virtual path:
+    // "/a/./b//../c/" -> "/a/c/", "/a/.." -> "/", "/.." throws because it points above the root.
     private static string NormalizeVirtualDotSegments(ReadOnlySpan<char> path)
     {
         var segments = new List<string>();

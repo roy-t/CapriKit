@@ -16,10 +16,12 @@ internal static class FileSystemUtilities
 
     public static (VirtualFileSystem Input, VirtualFileSystem Output) CreateInMemoryAssetFileSystems()
     {
-        var fileSystem = new VirtualFileSystem.Builder()
-            .Mount("/Content", new InMemoryFileSource())
-            .Mount("/Build", new InMemoryFileSource())
+        var input = new VirtualFileSystem.Builder()
+            .Mount(VirtualDirectoryPath.Root, new InMemoryFileSource())
             .Build();
-        return (fileSystem.ScopedTo("/Content"), fileSystem.ScopedTo("/Build"));
+        var output = new VirtualFileSystem.Builder()
+            .Mount(VirtualDirectoryPath.Root, new InMemoryFileSource())
+            .Build();
+        return (input, output);
     }
 }

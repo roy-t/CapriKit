@@ -23,11 +23,14 @@ internal sealed class ShaderIncludeResolver : CallbackBase, Include
 
     public Stream Open(IncludeType type, string fileName, Stream? parentStream)
     {
-        // Relative includes are relative to the file that includes them, absolute includes
-        // are resolved from the root of the file system so they can point into other libraries.
-        var directory = parentStream is ShaderStream includer ? includer.Source.Directory : BasePath;
         var file = new VirtualFilePath(fileName);
-        var path = file.IsAbsolute ? file : directory.Append(file);
+        if (file.IsAbsolute)
+        {
+            throw new NotSupportedException($"Absolute include '{fileName}' is not supported, use a path relative to the including file");
+        }
+
+        var directory = parentStream is ShaderStream includer ? includer.Source.Directory : BasePath;
+        var path = directory.Append(file);
 
         // The stream might be UTF-8 or UTF-16 even if the contents
         // are only ASCII characters. Read the full file and convert

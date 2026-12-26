@@ -11,4 +11,4 @@ var fileSystem = new VirtualFileSystem.Builder()
     .Build();
 ```
 
-Virtual paths (`VirtualFilePath` and `VirtualDirectoryPath`) always use `/` and ignore case. Relative virtual paths are relative to the root `/`. Mount points, and the physical directories behind them, may not overlap. `Watch` reports changes as virtual paths, also when the watched directory spans several mounts. Use `TryGetPhysicalPath` when a file has to be handed to something that only understands files on disk, and `ScopedTo` to get a file system whose root is one of the virtual directories.
+Virtual paths (`VirtualFilePath` and `VirtualDirectoryPath`) always use `/` and ignore case. Relative virtual paths are relative to the root `/`. Mount points, and the physical directories behind them, may not overlap. `Watch` reports changes as virtual paths, also when the watched directory spans several mounts. Use `TryGetPhysicalPath` when a file has to be handed to something that only understands files on disk.

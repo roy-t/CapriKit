@@ -53,33 +53,6 @@ public sealed class VirtualFileSystem : IVirtualFileSystem
         }
     }
 
-    public VirtualFileSystem ScopedTo(VirtualDirectoryPath directory)
-    {
-        var builder = new Builder();
-        if (TryResolve(directory, out var mount, out var relativeDirectory))
-        {
-            var source = relativeDirectory.Equals(VirtualDirectoryPath.Empty)
-                ? mount.Source
-                : new SubdirectoryFileSource(mount.Source, relativeDirectory);
-            builder.Mount(VirtualDirectoryPath.Root, source);
-            return builder.Build();
-        }
-
-        var mountsBelow = GetMountsBelow(directory);
-        if (mountsBelow.Length == 0)
-        {
-            throw new DirectoryNotFoundException($"No file source is mounted for {GetAbsolutePath(directory)}");
-        }
-
-        var absolute = GetAbsolutePath(directory);
-        foreach (var mountBelow in mountsBelow)
-        {
-            builder.Mount(VirtualDirectoryPath.Root.Append([mountBelow.Point.GetPathRelativeTo(absolute)]), mountBelow.Source);
-        }
-
-        return builder.Build();
-    }
-
     public Stream OpenRead(VirtualFilePath file)
     {
         var (mount, relativePath) = ResolveOrThrow(file);

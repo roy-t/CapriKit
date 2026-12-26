@@ -119,7 +119,6 @@ internal static class AssetDecoder
             var lastWrite = new DateTime(lastWriteTicks);
             var filePathString = reader.ReadString();
             var filePath = new VirtualFilePath(filePathString);
-            filePath = filePath.IsAbsolute ? filePath : filePath.ToAbsolute(VirtualDirectoryPath.Root);
             dependencies.Add(new Dependency(filePath, lastWrite));
         }
         return dependencies;
