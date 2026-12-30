@@ -35,6 +35,7 @@ $bin = "$PWD\.build\bin\CapriKit.Tests.Tool-Release"
 | `<TEST_CLASS>` | yes | | Class name of the scene, e.g. `ShaderTest`. |
 | `--content-input <PATH>` | yes | | Source assets, always `source\CapriKit.AssetLibrary\Assets`. |
 | `--content-output <PATH>` | yes | | Where compiled assets are cached, use `<bin>\Assets`. |
+| `--rebuild-assets` | no | off | Rebuild all assets, even if their cached builds are up-to-date. Use after changing a transcoder or the tools it uses. |
 | `--warmup <DURATION>` | no | `00:00:05` | Time the scene runs before measuring, format `hh:mm:ss[.fffffff]`. A bare number means days. |
 | `--results-directory <PATH>` | no | `AutomatedTestResults` | Output folder, created if missing. Relative paths resolve against the working directory. |
 | `--renderdoc` | no | off | Load RenderDoc for frame captures. Only useful for a person, ignore it. |

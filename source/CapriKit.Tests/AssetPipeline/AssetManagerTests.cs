@@ -116,6 +116,39 @@ internal class AssetManagerTests
         await Assert.That(() => assetManager.Dispose()).ThrowsNothing();
     }
 
+    [Test]
+    [Arguments(false, 1)]
+    [Arguments(true, 2)]
+    public async Task LoadAsset_ForceRebuildIgnoresUpToDateBuilds(bool forceRebuild, int expectedBuilds)
+    {
+        var (input, output) = FileSystemUtilities.CreateInMemoryAssetFileSystems();
+        await input.WriteAllText(AssetFile, TranscoderText);
+        var transcoder = new TrackingTextTranscoder();
+
+        // The first asset manager leaves an up-to-date build behind for the second one
+        await LoadAndUnload(new AssetManager(NullLoggerFactory.Instance, input, output, [transcoder]));
+        await LoadAndUnload(new AssetManager(NullLoggerFactory.Instance, input, output, [transcoder], forceRebuild));
+
+        await Assert.That(transcoder.EncodeCount).IsEqualTo(expectedBuilds);
+
+        async Task LoadAndUnload(AssetManager assetManager)
+        {
+            var builder = new AssetBundleBuilder<TestBundle>(assetManager);
+            var handle = builder.Request<TextAsset>(new AssetId(AssetFile));
+            var bundle = builder.Build(resolver => new TestBundle(resolver.Get(handle)));
+
+            await Assert.That(() =>
+            {
+                assetManager.Update();
+                return bundle.IsReady(out _);
+            })
+            .Eventually(v => v.IsTrue(), TimeSpan.FromSeconds(5));
+
+            bundle.Dispose();
+            assetManager.Dispose();
+        }
+    }
+
     /// <summary>
     /// The contents are built once and then handed out again on every later call. Rebuilding them would run
     /// the caller's factory once per frame, and forgetting to keep them hands back null through a
@@ -654,13 +687,23 @@ internal sealed class TextAsset(string text) : IDisposable
 }
 
 /// <summary>
-/// Hands out the assets it decoded so that a test can look at an asset the asset manager never gave it.
+/// Counts its builds and hands out the assets it decoded so that a test can look at an asset the asset manager never gave it.
 /// </summary>
 internal sealed class TrackingTextTranscoder : TextTranscoder
 {
     private readonly ConcurrentBag<TextAsset> decoded = [];
 
+    private int encodeCount;
+
     public IReadOnlyCollection<TextAsset> Decoded => decoded;
+
+    public int EncodeCount => encodeCount;
+
+    public override Task Encode(AssetId id, IReadOnlyVirtualFileSystem fileSystem, IBufferWriter<byte> writer)
+    {
+        Interlocked.Increment(ref encodeCount);
+        return base.Encode(id, fileSystem, writer);
+    }
 
     public override TextAsset Decode(AssetId id, ref SequenceReader<byte> reader)
     {

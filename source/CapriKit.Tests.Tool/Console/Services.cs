@@ -29,7 +29,7 @@ internal static class Services
         services.AddSingleton(Win32Application.Keyboard);
         services.AddSingleton(Win32Application.Mouse);
         services.AddDirectX11();
-        services.AddAssetPipeline(settings.ContentInput, settings.ContentOutput);
+        services.AddAssetPipeline(settings.ContentInput, settings.ContentOutput, settings.RebuildAssets);
         services.AddDirectX11ShaderTranscoders();
         services.AddDirectX11TextureTranscoders();
         services.AddDirectX11ModelTranscoders();

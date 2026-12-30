@@ -19,6 +19,7 @@ public sealed partial class AssetManager : IDisposable
     private readonly ILogger<AssetManager> Logger;
     private readonly ReadOnlyScopedFileSystem InputFileSystem;
     private readonly ScopedFileSystem OutputFileSystem;
+    private readonly bool ForceRebuild;
     private readonly AssetPool Cache;
     private readonly HotReloadManager HotReloadManager;
     private readonly ConcurrentDictionary<Type, IAssetTranscoder> Transcoders;
@@ -31,11 +32,12 @@ public sealed partial class AssetManager : IDisposable
     // to unload instead of only reporting that some number of assets was left behind.
     private readonly Dictionary<AssetBundle, Registration> LiveRequesters;
 
-    public AssetManager(ILoggerFactory logger, ReadOnlyScopedFileSystem inputFileSystem, ScopedFileSystem outputFileSystem, IEnumerable<IAssetTranscoder> transcoders)
+    public AssetManager(ILoggerFactory logger, ReadOnlyScopedFileSystem inputFileSystem, ScopedFileSystem outputFileSystem, IEnumerable<IAssetTranscoder> transcoders, bool forceRebuild = false)
     {
         Logger = logger.CreateLogger<AssetManager>();
         InputFileSystem = inputFileSystem;
         OutputFileSystem = outputFileSystem;
+        ForceRebuild = forceRebuild;
         Cache = new();
         HotReloadManager = new(logger, Cache, inputFileSystem, outputFileSystem);
         Transcoders = [];
@@ -156,7 +158,7 @@ public sealed partial class AssetManager : IDisposable
     {
         // Check if the asset can be loaded from an up-to-date build
         var build = await AssetDecoder.TryDecodeBuildMetaData(id, transcoder, OutputFileSystem);
-        if (build != default && IsUpToDate(transcoder, settings, build, InputFileSystem))
+        if (!ForceRebuild && build != default && IsUpToDate(transcoder, settings, build, InputFileSystem))
         {
             var upToDateAsset = await AssetDecoder.Decode(id, transcoder, OutputFileSystem);
             Incoming.Write(Result.Success(id, () => TrackAndTakeLease(upToDateAsset, transcoder)));

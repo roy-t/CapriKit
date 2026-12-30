@@ -3,7 +3,7 @@ using System.Runtime.InteropServices;
 namespace CapriKit.SuperCompressed;
 
 /// <summary>
-/// P/Invoke bindings for caprikit_basisu.dll, a 1:1 mirror of basis_universal's C API.
+/// P/Invoke bindings for caprikit_basisu.dll, a subset of basis_universal's C API.
 /// Method names match the native entry points so the upstream headers double as documentation:
 /// external/basis_universal/encoder/basisu_wasm_api.h (bu_*, encoder) and
 /// basisu_wasm_transcoder_api.h (bt_*, transcoder).
@@ -22,18 +22,17 @@ internal static partial class NativeMethods
     /// The BASISU_LIB_VERSION this wrapper was written against; bu_get_version() and
     /// bt_get_version() must match. Update when updating the basis_universal submodule.
     /// </summary>
-    public const uint ExpectedLibVersion = 250;
+    public const uint ExpectedLibVersion = 300;
 
     // The encoder and transcoder must be initialized once before any other call.
     static NativeMethods()
     {
         bu_init();
-        bt_init();
+        bt_init(useSimdIfAvailable: true);
     }
 
     // ---- Encoder (basisu_wasm_api.h) ----
 
-    /// <remarks>Also prints a greeting to stdout; do not call in library code paths.</remarks>
     [LibraryImport(DllName)]
     public static partial uint bu_get_version();
 
@@ -99,7 +98,6 @@ internal static partial class NativeMethods
 
     // ---- Transcoder (basisu_wasm_transcoder_api.h) ----
 
-    /// <remarks>Also prints a greeting to stdout; do not call in library code paths.</remarks>
     [LibraryImport(DllName)]
     public static partial uint bt_get_version();
 
@@ -107,7 +105,7 @@ internal static partial class NativeMethods
     public static partial void bt_enable_debug_printf([MarshalAs(UnmanagedType.U4)] bool flag);
 
     [LibraryImport(DllName)]
-    private static partial void bt_init();
+    private static partial void bt_init([MarshalAs(UnmanagedType.U4)] bool useSimdIfAvailable);
 
     // basis_tex_format helpers
 

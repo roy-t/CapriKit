@@ -34,4 +34,8 @@ public enum CompressionFlags : ulong
     TextureTypeVideoFrames = 3ul << 25,
     DisableDeblocking = 1ul << 27,
     ForceDeblocking = 1ul << 28,
+    XuastcLdrNoModelPriming = 1ul << 32,
+    XuastcLdrNoStripes = 1ul << 33,
+    NormalMap = 1ul << 41,
+    Xubc7ExactOpaqueAlpha = 1ul << 42,
 }
