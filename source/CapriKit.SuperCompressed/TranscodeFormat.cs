@@ -1,6 +1,6 @@
 namespace CapriKit.SuperCompressed;
 
-// Mirrors the TF_* constants (basist::transcoder_texture_format) in
+// Mirrors the BT_TF_* constants (basist::transcoder_texture_format) in
 // external/basis_universal/encoder/basisu_wasm_api_common.h.
 /// <summary>The GPU texture formats a .ktx2 file can be transcoded to.</summary>
 public enum TranscodeFormat : uint
@@ -45,4 +45,17 @@ public enum TranscodeFormat : uint
     AstcLdr10x10Rgba = 38,
     AstcLdr12x10Rgba = 39,
     AstcLdr12x12Rgba = 40,
+    Etc2Rgb = 41,
+    AstcHdr5x4Rgba = 42,
+    AstcHdr5x5Rgba = 43,
+    AstcHdr6x5Rgba = 44,
+    AstcHdr8x5Rgba = 45,
+    AstcHdr8x6Rgba = 46,
+    AstcHdr10x5Rgba = 47,
+    AstcHdr10x6Rgba = 48,
+    AstcHdr8x8Rgba = 49,
+    AstcHdr10x8Rgba = 50,
+    AstcHdr10x10Rgba = 51,
+    AstcHdr12x10Rgba = 52,
+    AstcHdr12x12Rgba = 53,
 }
