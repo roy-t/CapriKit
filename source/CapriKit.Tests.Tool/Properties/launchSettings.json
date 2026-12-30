@@ -8,6 +8,10 @@
       "commandName": "Project",
       "commandLineArgs": "--content-input \"$(ProjectDir)..\\CapriKit.AssetLibrary\\Assets\"\r\n--content-output \"$(TargetDir)Assets\""
     },
+    "Interactive w/ Asset Rebuild": {
+      "commandName": "Project",
+      "commandLineArgs": "--rebuild-assets\r\n--content-input \"$(ProjectDir)..\\CapriKit.AssetLibrary\\Assets\"\r\n--content-output \"$(TargetDir)Assets\""
+    },
     "Interactive w/ RenderDoc": {
       "commandName": "Project",
       "commandLineArgs": "--renderdoc\r\n--content-input \"$(ProjectDir)..\\CapriKit.AssetLibrary\\Assets\"\r\n--content-output \"$(TargetDir)Assets\""

@@ -13,6 +13,9 @@ internal class ToolSettings : CommandSettings
 
     [CommandOption("--renderdoc", false)]
     public bool RenderDoc { get; init; }
+
+    [CommandOption("--rebuild-assets", false)]
+    public bool RebuildAssets { get; init; }
 }
 
 internal sealed class InteractiveCommand : Command<ToolSettings>
