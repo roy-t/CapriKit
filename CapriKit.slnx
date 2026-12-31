@@ -79,6 +79,12 @@
   <Project Path="source/CapriKit.SuperCompressed/CapriKit.SuperCompressed.csproj">
     <Platform Project="x64" />
   </Project>
+  <Project Path="source/CapriKit.Units.Generator/CapriKit.Units.Generator.csproj" Id="92899770-2a14-4241-9410-93982e9ade10">
+    <Platform Project="x64" />
+  </Project>
+  <Project Path="source/CapriKit.Units/CapriKit.Units.csproj" Id="0c75012b-39f5-4ced-8e8b-d12f76f1890a">
+    <Platform Project="x64" />
+  </Project>
   <Project Path="source/CapriKit.Win32/CapriKit.Win32.csproj">
     <Platform Project="x64" />
   </Project>

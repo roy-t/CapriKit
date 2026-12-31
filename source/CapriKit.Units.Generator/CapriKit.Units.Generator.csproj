@@ -1,0 +1,4 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="..\..\Generators.Build.props" />
+  <Import Project="..\..\Generators.Shared.targets" />
+</Project>
