@@ -8,7 +8,7 @@ namespace CapriKit.Tests.AssetPipeline;
 
 internal class HotReloadManagerTests
 {
-    private static readonly FilePath AssetFile = new("Hello.txt");
+    private static readonly VirtualFilePath AssetFile = new("Hello.txt");
     private static readonly TimeSpan NoDebounce = TimeSpan.Zero;
 
     [Test]

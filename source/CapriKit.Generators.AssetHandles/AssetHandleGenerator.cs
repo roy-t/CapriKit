@@ -16,37 +16,48 @@ internal sealed class AssetHandleGenerator : IIncrementalGenerator
         var filesProvider = context.AdditionalTextsProvider
             .Collect();
 
-        var provider = filesProvider.Combine(configurationProvider);
+        var provider = filesProvider.Combine(configurationProvider).Combine(AssetMetadata.CreateProvider(context));
         context.RegisterSourceOutput(provider, static (context, input) =>
         {
-            if (input.Right.Configuration == null || input.Right.Error != ConfigError.None)
+            var ((files, result), metadata) = input;
+            if (result.Configuration is not { } config || result.Error != ConfigError.None)
             {
-                Reporters.ReportConfigDiagnostic(context, input.Right, ConfigTypeGenerator.GeneratorConfigurationFile);
+                Reporters.ReportConfigDiagnostic(context, result, ConfigTypeGenerator.GeneratorConfigurationFile);
                 return;
             }
 
-            if (input.Left.Length == 0)
+            if (!Reporters.ReportMetadataDiagnostics(context, metadata))
+            {
+                return;
+            }
+
+            if (files.Length == 0)
             {
                 Reporters.ReportNoOp(context, "Please double check that your asset files are added to your project: `<ItemGroup><AdditionalFiles Include=\"asset.xyz\"/></ItemGroup>`");
                 return;
             }
 
-            var config = PatchConfig(input.Right);
             var extensions = new HashSet<string>(config.IncludedExtensions, StringComparer.OrdinalIgnoreCase);
 
-            var handles = new List<AssetHandle>(input.Left.Length);
-            foreach (var file in input.Left)
+            var handles = new List<AssetHandle>(files.Length);
+            foreach (var file in files)
             {
                 var path = file.Path;
                 var extension = Path.GetExtension(path);
                 if (extensions.Contains(extension))
                 {
-                    var relativePath = SourceCodeUtils.GetRelativePath(config.AbsoluteContentRoot, path);
+                    if (!metadata.Contains(path))
+                    {
+                        Reporters.ReportFileOutsideSourceDirectory(context, metadata, path);
+                        continue;
+                    }
+
+                    var relativePath = SourceCodeUtils.GetRelativePath(metadata.SourceDirectory!, path);
                     var directory = Path.GetDirectoryName(relativePath);
                     var fileName = Path.GetFileNameWithoutExtension(relativePath);
-                    var comment = $"Path to {relativePath} in the {config.ContentRoot} directory";
+                    var comment = $"Path to {relativePath}";
 
-                    handles.Add(new AssetHandle(relativePath, directory, fileName, extension, comment));
+                    handles.Add(new AssetHandle(metadata.ToVirtualPath(path), directory, fileName, extension, comment));
                 }
             }
 
@@ -62,7 +73,7 @@ internal sealed class AssetHandleGenerator : IIncrementalGenerator
                 {
                     builder.OpenClass(Modifiers.Public | Modifiers.Static, SourceCodeUtils.CreateValidTypeIdentifier(item.FileName));
                     builder.WriteSummaryComment(item.Comment);
-                    builder.WriteField(Modifiers.Public | Modifiers.Const, "string", SourceCodeUtils.CreateValidVariableIdentifier(item.Extension), SourceCodeUtils.ToLiteral(item.Path));
+                    builder.WriteField(Modifiers.Public | Modifiers.Static | Modifiers.ReadOnly, "global::CapriKit.IO.VirtualFilePath", SourceCodeUtils.CreateValidVariableIdentifier(item.Extension), $"new({SourceCodeUtils.ToLiteral(item.Path)})");
                     builder.CloseBlock();
                 }
 
@@ -71,13 +82,5 @@ internal sealed class AssetHandleGenerator : IIncrementalGenerator
                 context.AddSource(hintName, source);
             }
         });
-    }
-
-    private static GeneratorConfiguration PatchConfig(ConfigResult<GeneratorConfiguration> result)
-    {
-        var config = result.Configuration ?? throw new NullReferenceException(nameof(result.Configuration));
-        var configDirectory = Path.GetDirectoryName(result.ConfigPath);
-        var contentRoot = Path.Combine(configDirectory, config.ContentRoot);
-        return config with { AbsoluteContentRoot = contentRoot };
     }
 }

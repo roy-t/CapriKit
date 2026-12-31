@@ -5,15 +5,17 @@ namespace CapriKit.AssetPipeline;
 /// <summary>
 /// Unique asset identifier
 /// </summary>
-/// <param name="Path">Virtual file path that points to the file the asset originates from.</param>
+/// <param name="Path">Virtual file path that points to the file the asset originates from, relative paths are relative to the root of the file system.</param>
 /// <param name="Key">Optional key to a sub-resources.</param>
-public record AssetId(FilePath Path, string Key = "")
+public record AssetId(VirtualFilePath Path, string Key = "")
 {
+    public VirtualFilePath Path { get; } = Path.IsAbsolute ? Path : Path.ToAbsolute(VirtualDirectoryPath.Root);
+
     public override string ToString()
     {
         if (string.IsNullOrEmpty(Key))
         {
-            return Path;
+            return Path.ToString();
         }
 
         return $"{Path}:{Key}";
@@ -34,4 +36,4 @@ internal record class AssetBuildMetaData<TSettings>(Guid TranscoderId, int Trans
 /// <summary>
 /// A file used to build the asset and the date and time it was last changed.
 /// </summary>
-internal sealed record Dependency(FilePath File, DateTime Version);
+internal sealed record Dependency(VirtualFilePath File, DateTime Version);

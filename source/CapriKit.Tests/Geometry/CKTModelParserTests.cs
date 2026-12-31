@@ -1,4 +1,6 @@
+using CapriKit.AssetHandles;
 using CapriKit.Geometry;
+using CapriKit.IO;
 using CapriKit.IO.Streams;
 
 namespace CapriKit.Tests.Geometry;
@@ -8,8 +10,7 @@ internal class CKTModelParserTests
     [Test]
     public async Task Parse()
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "Assets", CapriKit.AssetHandles.Models.Container1tue.ckt);
-        var stream = File.OpenRead(path);
+        var stream = CreateAssetLibraryFileSystem().OpenRead(CapriKit.AssetHandles.Models.Container1tue.ckt);
 
         var model = await CKTModelParser.Parse(stream, true);
 
@@ -38,8 +39,12 @@ internal class CKTModelParserTests
     [Test]
     public async Task Parse_SequenceReader()
     {
-        var path = Path.Combine(AppContext.BaseDirectory, "Assets", CapriKit.AssetHandles.Models.Container1tue.ckt);
-        var bytes = await File.ReadAllBytesAsync(path);
+        using var buffer = new MemoryStream();
+        using (var stream = CreateAssetLibraryFileSystem().OpenRead(CapriKit.AssetHandles.Models.Container1tue.ckt))
+        {
+            await stream.CopyToAsync(buffer);
+        }
+        var bytes = buffer.ToArray();
         var expected = await CKTModelParser.Parse(new MemoryStream(bytes));
 
         var (model, remaining) = ParseFromSequence(bytes);
@@ -52,6 +57,14 @@ internal class CKTModelParserTests
         await Assert.That(model.Indices).IsEquivalentTo(expected.Indices);
         await Assert.That(model.Triangles).IsEquivalentTo(expected.Triangles);
         await Assert.That(remaining).IsEqualTo(0L);
+    }
+
+    private static VirtualFileSystem CreateAssetLibraryFileSystem()
+    {
+        var copiedAssets = Path.Combine(AppContext.BaseDirectory, "Assets", "CapriKit.AssetLibrary");
+        return new VirtualFileSystem.Builder()
+            .Mount(AssetHandlesConfiguration.MountPoint, new PhysicalFileSource(copiedAssets))
+            .Build();
     }
 
     // SequenceReader cannot be passed by ref inside an async method

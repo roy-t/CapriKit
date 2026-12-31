@@ -17,9 +17,9 @@ public sealed class PostProcessPass : IDisposable
 
     public PostProcessPass(Device device)
     {
-        var fileSystem = new InMemoryFileSystem();
-        VertexShader = ShaderCompiler.CompileVertexShader(fileSystem, string.Empty, device, ShaderSource, "VS", "PostProcess.vs");
-        DefaultPixelShader = ShaderCompiler.CompilePixelShader(fileSystem, string.Empty, device, ShaderSource, "PS", "PostProcess.ps");
+        var fileSystem = VirtualFileSystem.Empty;
+        VertexShader = ShaderCompiler.CompileVertexShader(fileSystem, VirtualDirectoryPath.Root, device, ShaderSource, "VS", "PostProcess.vs");
+        DefaultPixelShader = ShaderCompiler.CompilePixelShader(fileSystem, VirtualDirectoryPath.Root, device, ShaderSource, "PS", "PostProcess.ps");
         Default = new PixelShaderPostProcess(DefaultPixelShader);
     }
 

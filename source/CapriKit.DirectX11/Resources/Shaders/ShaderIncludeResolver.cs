@@ -7,15 +7,15 @@ namespace CapriKit.DirectX11.Resources.Shaders;
 
 internal sealed class ShaderIncludeResolver : CallbackBase, Include
 {
-    private sealed class ShaderStream(FilePath source, byte[] buffer) : MemoryStream(buffer, false)
+    private sealed class ShaderStream(VirtualFilePath source, byte[] buffer) : MemoryStream(buffer, false)
     {
-        public FilePath Source { get; } = source;
+        public VirtualFilePath Source { get; } = source;
     }
 
     private readonly IReadOnlyVirtualFileSystem FileSystem;
-    private readonly DirectoryPath BasePath;
+    private readonly VirtualDirectoryPath BasePath;
 
-    public ShaderIncludeResolver(IReadOnlyVirtualFileSystem fileSystem, DirectoryPath basePath)
+    public ShaderIncludeResolver(IReadOnlyVirtualFileSystem fileSystem, VirtualDirectoryPath basePath)
     {
         FileSystem = fileSystem;
         BasePath = fileSystem.GetAbsolutePath(basePath);
@@ -23,14 +23,15 @@ internal sealed class ShaderIncludeResolver : CallbackBase, Include
 
     public Stream Open(IncludeType type, string fileName, Stream? parentStream)
     {
-        // If this file is included by a file we previously opened
-        // make sure that the we handle relative paths correctly.
-        if (parentStream is ShaderStream includer)
+        var file = new VirtualFilePath(fileName);
+        if (file.IsAbsolute)
         {
-            fileName = includer.Source.Directory.Append(fileName);
+            throw new NotSupportedException($"Absolute include '{fileName}' is not supported, use a path relative to the including file");
         }
 
-        var path = BasePath.Append(fileName);
+        var directory = parentStream is ShaderStream includer ? includer.Source.Directory : BasePath;
+        var path = directory.Append(file);
+
         // The stream might be UTF-8 or UTF-16 even if the contents
         // are only ASCII characters. Read the full file and convert
         // it before passing it to DirectX.

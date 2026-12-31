@@ -4,7 +4,7 @@ namespace CapriKit.AssetPipeline;
 
 internal static class AssetUtilities
 {
-    public static FilePath ToEncodedFilePath(AssetId id)
+    public static VirtualFilePath ToEncodedFilePath(AssetId id)
     {
         if (string.IsNullOrEmpty(id.Key))
         {
@@ -15,11 +15,11 @@ internal static class AssetUtilities
         return $"{id.Path}.{key}.cka";
     }
 
-    public static void ThrowOnFileNotFound(FilePath path, IReadOnlyVirtualFileSystem fileSystem)
+    public static void ThrowOnFileNotFound(VirtualFilePath path, IReadOnlyVirtualFileSystem fileSystem)
     {
         if (!fileSystem.Exists(path))
         {
-            throw new FileNotFoundException(null, path);
+            throw new FileNotFoundException(null, path.ToString());
         }
     }
 }

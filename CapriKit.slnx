@@ -55,6 +55,9 @@
   <Project Path="source/CapriKit.Concurrency/CapriKit.Concurrency.csproj">
     <Platform Project="x64" />
   </Project>
+  <Project Path="source/CapriKit.DirectX11.PBR/CapriKit.DirectX11.PBR.csproj" Id="2f5a8201-ce08-4bc0-a5fe-dd9c14cbca4a">
+    <Platform Project="x64" />
+  </Project>
   <Project Path="source/CapriKit.DirectX11/CapriKit.DirectX11.csproj">
     <Platform Project="x64" />
   </Project>

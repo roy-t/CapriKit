@@ -2,6 +2,10 @@ namespace CapriKit.DirectX11.PostProcessing;
 
 internal static class FullScreenTriangleShader
 {
+    /// <summary>
+    /// Set this vertex shader and draw 3 vertices without setting any input layout or vertex data to get a triangle that covers
+    /// the entire screen. Useful for full-screen effects like post processing or color correction.
+    /// </summary>
     public const string Source = """
         float4 VS(uint id : SV_VertexID) : SV_POSITION
         {

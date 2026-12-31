@@ -1,58 +1,52 @@
 using CapriKit.IO.Watchers;
+using System.Diagnostics.CodeAnalysis;
 
 namespace CapriKit.IO;
 
 /// <summary>
-/// Track which files were opened for reading.
+/// Track which files were opened for reading, or whose physical path was requested
+/// so that they could be read by code that does not use the virtual file system.
 /// </summary>
-public sealed class ReadOnlyVirtualFileSystemSpy : IReadOnlyVirtualFileSystem
+public class ReadOnlyVirtualFileSystemSpy(IReadOnlyVirtualFileSystem actual) : IReadOnlyVirtualFileSystem
 {
-    private readonly IReadOnlyVirtualFileSystem Actual;
-    private readonly HashSet<FilePath> OpenedFileSet;
-
-    public ReadOnlyVirtualFileSystemSpy(IReadOnlyVirtualFileSystem actual)
-    {
-        Actual = actual;
-        OpenedFileSet = [];
-    }
+    private readonly IReadOnlyVirtualFileSystem Actual = actual;
+    private readonly HashSet<VirtualFilePath> OpenedFileSet = [];
 
     /// <summary>
-    /// All files that have been read from
+    /// The absolute paths of all files that have been accessed
     /// </summary>
-    public IReadOnlySet<FilePath> OpenedFiles => OpenedFileSet;
+    public IReadOnlySet<VirtualFilePath> OpenedFiles => OpenedFileSet;
 
-    public bool Exists(FilePath file)
+    public Stream OpenRead(VirtualFilePath file)
     {
-        return Actual.Exists(file);
-    }
-
-    public DateTime LastWriteTime(FilePath file)
-    {
-        return Actual.LastWriteTime(file);
-    }
-
-    public IReadOnlyList<FilePath> List(DirectoryPath directory)
-    {
-        return Actual.List(directory);
-    }
-
-    public Stream OpenRead(FilePath file)
-    {
-        OpenedFileSet.Add(file);
+        Record(file);
         return Actual.OpenRead(file);
     }
 
-    public long SizeInBytes(FilePath file)
+    public bool TryGetPhysicalPath(VirtualFilePath file, [NotNullWhen(true)] out FilePath? physicalPath)
     {
-        return Actual.SizeInBytes(file);
+        Record(file);
+        return Actual.TryGetPhysicalPath(file, out physicalPath);
     }
 
-    public IVirtualFileSystemWatcher Watch(DirectoryPath directory, bool includeSubDirectories = true)
+    public bool Exists(VirtualFilePath file) => Actual.Exists(file);
+
+    public long SizeInBytes(VirtualFilePath file) => Actual.SizeInBytes(file);
+
+    public DateTime LastWriteTime(VirtualFilePath file) => Actual.LastWriteTime(file);
+
+    public IReadOnlyList<VirtualFilePath> List(VirtualDirectoryPath directory) => Actual.List(directory);
+
+    public IVirtualFileSystemWatcher Watch(VirtualDirectoryPath directory, bool includeSubDirectories = true) => Actual.Watch(directory, includeSubDirectories);
+
+    public VirtualDirectoryPath GetAbsolutePath(VirtualDirectoryPath directory) => Actual.GetAbsolutePath(directory);
+
+    public VirtualFilePath GetAbsolutePath(VirtualFilePath file) => Actual.GetAbsolutePath(file);
+
+    public bool TryGetVirtualPath(FilePath physicalPath, [NotNullWhen(true)] out VirtualFilePath? virtualPath) => Actual.TryGetVirtualPath(physicalPath, out virtualPath);
+
+    protected void Record(VirtualFilePath file)
     {
-        return Actual.Watch(directory, includeSubDirectories);
+        OpenedFileSet.Add(Actual.GetAbsolutePath(file));
     }
-
-    public FilePath GetAbsolutePath(FilePath file) => Actual.GetAbsolutePath(file);
-
-    public DirectoryPath GetAbsolutePath(DirectoryPath directory) => Actual.GetAbsolutePath(directory);
 }

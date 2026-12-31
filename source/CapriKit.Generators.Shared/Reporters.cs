@@ -33,6 +33,30 @@ public static class Reporters
         context.ReportDiagnostic(diagnostic);
     }
 
+    /// <summary>
+    /// Reports an error for each invalid value in the metadata, returns false if the metadata is invalid.
+    /// </summary>
+    public static bool ReportMetadataDiagnostics(SourceProductionContext context, AssetMetadata metadata)
+    {
+        if (metadata.SourceDirectoryError is { } sourceDirectoryError)
+        {
+            ReportFailure(context, "CGS407", $"Missing or invalid {AssetMetadata.SourceDirectoryKey}", sourceDirectoryError);
+        }
+
+        if (metadata.MountPointError is { } mountPointError)
+        {
+            ReportFailure(context, "CGS408", $"Invalid {AssetMetadata.MountPointKey}", mountPointError);
+        }
+
+        return metadata.IsValid;
+    }
+
+    public static void ReportFileOutsideSourceDirectory(SourceProductionContext context, AssetMetadata metadata, string filePath)
+    {
+        ReportFailure(context, "CGS409", "File outside the asset source directory",
+            $"The file '{filePath}' is not in {AssetMetadata.SourceDirectoryKey} '{metadata.SourceDirectory}' and is skipped", filePath);
+    }
+
     public static void ReportConfigDiagnostic<T>(SourceProductionContext context, ConfigResult<T> result, string configurationFile)
         where T : class
     {
@@ -43,7 +67,7 @@ public static class Reporters
                 "CGS405",
                 $"Missing configuration file '{configurationFile}'",
                 $"To be able to use this generator you need to add exactly one configuration file to your project: `<ItemGroup><AdditionalFiles Include=\"{configurationFile}\"/></ItemGroup> " +
-                "to describe the namespace to generate files in and which folder to use as your asset root folder",
+                "to describe the namespace to generate files in",
                 "SourceGeneration",
                 DiagnosticSeverity.Error,
                 true
