@@ -105,3 +105,22 @@ strings, not lookup keys.
 | **Vectors** | This is the big one for a game engine. Most physics quantities are vectors: position, velocity, force. A scalar `Length` does not help with a `Vector3`. Either accept units only on scalars, or plan a `Velocity3` that wraps `Vector3` now. |
 | **Cost** | The benchmark in the old project's `TODO.md` showed that inlined arithmetic is free. Calls that are not inlined cost a few ns, because Windows x64 passes small structs in integer registers. For SIMD, `MemoryMarshal.Cast<Length, float>` works. |
 | **Formatting and parsing** | UnitsNet has `IFormattable`, culture handling, parsing and JSON. These can wait until they are needed. |
+
+## Precision of lengths stored in metres
+
+The gap between a value and the next representable value grows with the value itself. A `float` has 24 bits of
+significand (about 7 decimal digits) and a `double` has 53 (about 16). Adding a length smaller than half the gap leaves the
+value unchanged: with `float`, adding 1 nm has no effect from 3.125 cm (2⁻⁵ m) up, and with `double` from 16,777 km (2²⁴ m) up.
+The gaps were measured with `MathF.BitIncrement` and `Math.BitIncrement`.
+
+| Value | Gap (`float`) | Gap (`double`) |
+|---|---|---|
+| 1 m | 0.12 µm | 0.22 fm |
+| 1 km | 61 µm | 0.11 pm |
+| 10 km | 0.98 mm | 1.8 pm |
+| 100 km | 7.8 mm | 15 pm |
+| 1,000 km | 6.25 cm | 0.12 nm |
+| 16,777 km (2²⁴ m) | 2 m | 3.7 nm |
+| Earth's circumference (40,075 km) | 4 m | 7.5 nm |
+| Earth to Sun (1.496 × 10¹¹ m) | 16 km | 31 µm |
+| 1 light year (9.46 × 10¹⁵ m) | 1.07 × 10⁶ km | 2 m |

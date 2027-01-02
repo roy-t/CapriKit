@@ -115,6 +115,14 @@ public sealed class SourceCodeBuilder
         return builder.ToString();
     }
 
+    /// <summary>
+    /// Writes an empty line without indentation.
+    /// </summary>
+    public void WriteBlankLine()
+    {
+        builder.AppendLine();
+    }
+
     public void WriteLine(string text)
     {
         builder.Append(' ', level * 4)

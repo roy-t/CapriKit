@@ -1,0 +1,283 @@
+# Reference: https://en.wikipedia.org/wiki/International_System_of_Units
+
+# SI base units, in the order SI lists dimensions: L M T I Θ N J
+[length]
+description = 'The length of the path travelled by light in vacuum during a time interval with duration of 1/299792458 of a second.'
+dimension = 'L'
+unit = 'meter'
+symbol = 'm'
+
+[length.conversions]
+si_prefixes = ['nano', 'giga']
+
+[length.conversions.custom]
+foot = { plural = 'feet', symbol = 'ft', factor = 0.3048 }
+mile = { symbol = 'mi', factor = 1609.344 }
+
+# SI prefixes apply to the gram, not to the kilogram, so the multiples of the gram are custom units
+[mass]
+description = 'The kilogram is defined by setting the Planck constant h to 6.62607015×10⁻³⁴ J⋅s (J = kg⋅m²⋅s⁻²), given the definitions of the metre and the second.'
+dimension = 'M'
+unit = 'kilogram'
+symbol = 'kg'
+
+[mass.conversions.custom]
+microgram = { symbol = 'µg', factor = 1e-9 }
+milligram = { symbol = 'mg', factor = 1e-6 }
+gram = { symbol = 'g', factor = 0.001 }
+tonne = { symbol = 't', factor = 1000 }
+
+[time]
+description = 'The duration of 9192631770 periods of the radiation corresponding to the transition between the two hyperfine levels of the ground state of the caesium-133 atom.'
+dimension = 'T'
+unit = 'second'
+symbol = 's'
+
+[time.conversions]
+si_prefixes = ['nano', 'milli']
+
+[time.conversions.custom]
+minute = { symbol = 'min', factor = 60 }
+hour = { symbol = 'h', factor = 3600 }
+day = { symbol = 'd', factor = 86400 }
+
+[electric_current]
+description = 'The flow of 1/1.602176634×10⁻¹⁹ times the elementary charge e per second, which is approximately 6.2415090744×10¹⁸ elementary charges per second.'
+dimension = 'I'
+unit = 'ampere'
+symbol = 'A'
+
+# offset: kelvin = value * factor + offset
+[temperature]
+description = 'The kelvin is defined by setting the fixed numerical value of the Boltzmann constant k to 1.380649×10⁻²³ J⋅K⁻¹ (J = kg⋅m²⋅s⁻²), given the definition of the kilogram, the metre, and the second. The degree Celsius (°C) is the unit of Celsius temperature, in SI base units: K.'
+dimension = 'Θ'
+unit = 'kelvin'
+symbol = 'K'
+
+[temperature.conversions.custom]
+degree_celsius = { plural = 'degrees Celsius', symbol = '°C', factor = 1, offset = 273.15 }
+degree_fahrenheit = { plural = 'degrees Fahrenheit', symbol = '°F', factor = 0.5555555555555556, offset = 255.37222222222223 }
+
+[amount_of_substance]
+description = 'The amount of substance of 6.02214076×10²³ elementary entities. This number is the fixed numerical value of the Avogadro constant, N_A, when expressed in the unit mol⁻¹.'
+dimension = 'N'
+unit = 'mole'
+symbol = 'mol'
+
+[luminous_intensity]
+description = 'The candela is defined by taking the fixed numerical value of the luminous efficacy of monochromatic radiation of frequency 540×10¹² Hz, K_cd, to be 683 when expressed in the unit lm⋅W⁻¹.'
+dimension = 'J'
+unit = 'candela'
+symbol = 'cd'
+
+# Not SI base units
+# SI treats angles as dimensionless (rad = m/m), here they have their own dimension so that angles, angular velocities
+# and frequencies are different types
+[angle]
+description = 'Plane angle. In other SI units: 1.'
+dimension = 'A'
+unit = 'radian'
+symbol = 'rad'
+
+[angle.conversions.custom]
+degree = { symbol = '°', factor = 0.017453292519943295 }
+
+[information]
+dimension = 'B'
+unit = 'byte'
+symbol = 'B'
+
+[information.conversions]
+si_prefixes = ['kilo', 'tera']
+
+[information.conversions.custom]
+kibibyte = { symbol = 'KiB', factor = 1024 }
+mebibyte = { symbol = 'MiB', factor = 1048576 }
+gibibyte = { symbol = 'GiB', factor = 1073741824 }
+tebibyte = { symbol = 'TiB', factor = 1099511627776 }
+
+# Coherent derived units in terms of base units
+[area]
+description = 'Area. Typical symbol: A.'
+definition = 'length * length'
+
+[volume]
+description = 'Volume. Typical symbol: V.'
+definition = 'area * length'
+
+[volume.conversions.custom]
+milliliter = { symbol = 'mL', factor = 1e-6 }
+liter = { symbol = 'L', factor = 0.001 }
+
+[speed]
+description = 'Speed, velocity. Typical symbol: v.'
+definition = 'length / time'
+
+[speed.conversions.custom]
+kilometer_per_hour = { plural = 'kilometers per hour', symbol = 'km/h', factor = 0.2777777777777778 }
+
+[acceleration]
+description = 'Acceleration. Typical symbol: a.'
+definition = 'speed / time'
+
+[wavenumber]
+description = 'Wavenumber, typical symbols: σ, ṽ. Also vergence (optics), typical symbols: V, 1/f.'
+definition = '1 / length'
+
+[density]
+description = 'Density, typical symbol: ρ. Also mass concentration, typical symbols: ρ, γ.'
+definition = 'mass / volume'
+
+[surface_density]
+description = 'Surface density. Typical symbol: ρ_A.'
+definition = 'mass / area'
+
+[specific_volume]
+description = 'Specific volume. Typical symbol: v.'
+definition = 'volume / mass'
+
+[current_density]
+description = 'Current density. Typical symbol: j.'
+definition = 'electric_current / area'
+
+[magnetic_field_strength]
+description = 'Magnetic field strength. Typical symbol: H.'
+definition = 'electric_current / length'
+
+[concentration]
+description = 'Concentration. Typical symbol: c.'
+definition = 'amount_of_substance / volume'
+
+# Mass concentration (kg/m³) is left out, it has the same unit as density
+
+[luminance]
+description = 'Luminance. Typical symbol: L_v.'
+definition = 'luminous_intensity / area'
+
+# SI derived units with special names, the radian is the unit of angle above and the degree Celsius a unit of temperature
+# relations: false for a quantity with the same definition as another quantity, otherwise both claim the same operators
+[solid_angle]
+description = 'Solid angle. In other SI units: 1.'
+definition = 'angle * angle'
+unit = 'steradian'
+symbol = 'sr'
+
+[frequency]
+description = 'Frequency. In SI base units: s⁻¹.'
+definition = '1 / time'
+unit = 'hertz'
+plural = 'hertz'
+symbol = 'Hz'
+
+[force]
+description = 'Force. In SI base units: kg⋅m⋅s⁻².'
+definition = 'mass * acceleration'
+unit = 'newton'
+symbol = 'N'
+
+[pressure]
+description = 'Pressure, stress. In SI base units: kg⋅m⁻¹⋅s⁻². In other SI units: N/m².'
+definition = 'force / area'
+unit = 'pascal'
+symbol = 'Pa'
+
+[energy]
+description = 'Energy, work, amount of heat. In SI base units: kg⋅m²⋅s⁻². In other SI units: N⋅m.'
+definition = 'force * length'
+unit = 'joule'
+symbol = 'J'
+
+[power]
+description = 'Power, radiant flux. In SI base units: kg⋅m²⋅s⁻³. In other SI units: J/s.'
+definition = 'energy / time'
+unit = 'watt'
+symbol = 'W'
+
+[electric_charge]
+description = 'Electric charge. In SI base units: s⋅A.'
+definition = 'electric_current * time'
+unit = 'coulomb'
+symbol = 'C'
+
+[voltage]
+description = 'Electric potential difference. In SI base units: kg⋅m²⋅s⁻³⋅A⁻¹. In other SI units: W/A.'
+definition = 'power / electric_current'
+unit = 'volt'
+symbol = 'V'
+
+[capacitance]
+description = 'Capacitance. In SI base units: kg⁻¹⋅m⁻²⋅s⁴⋅A². In other SI units: C/V.'
+definition = 'electric_charge / voltage'
+unit = 'farad'
+symbol = 'F'
+
+[resistance]
+description = 'Electrical resistance. In SI base units: kg⋅m²⋅s⁻³⋅A⁻². In other SI units: V/A.'
+definition = 'voltage / electric_current'
+unit = 'ohm'
+symbol = 'Ω'
+
+[conductance]
+description = 'Electrical conductance. In SI base units: kg⁻¹⋅m⁻²⋅s³⋅A². In other SI units: A/V.'
+definition = 'electric_current / voltage'
+unit = 'siemens'
+plural = 'siemens'
+symbol = 'S'
+
+[magnetic_flux]
+description = 'Magnetic flux. In SI base units: kg⋅m²⋅s⁻²⋅A⁻¹. In other SI units: V⋅s.'
+definition = 'voltage * time'
+unit = 'weber'
+symbol = 'Wb'
+
+[magnetic_flux_density]
+description = 'Magnetic flux density. In SI base units: kg⋅s⁻²⋅A⁻¹. In other SI units: Wb/m².'
+definition = 'magnetic_flux / area'
+unit = 'tesla'
+symbol = 'T'
+
+[inductance]
+description = 'Inductance. In SI base units: kg⋅m²⋅s⁻²⋅A⁻². In other SI units: Wb/A.'
+definition = 'magnetic_flux / electric_current'
+unit = 'henry'
+plural = 'henries'
+symbol = 'H'
+
+[luminous_flux]
+description = 'Luminous flux. In SI base units: cd⋅sr.'
+definition = 'luminous_intensity * solid_angle'
+unit = 'lumen'
+symbol = 'lm'
+
+[illuminance]
+description = 'Illuminance. In SI base units: cd⋅sr⋅m⁻². In other SI units: lm/m².'
+definition = 'luminous_flux / area'
+unit = 'lux'
+plural = 'lux'
+symbol = 'lx'
+
+[radioactivity]
+description = 'Activity referred to a radionuclide. In SI base units: s⁻¹.'
+definition = '1 / time'
+unit = 'becquerel'
+symbol = 'Bq'
+relations = false
+
+[absorbed_dose]
+description = 'Absorbed dose, kerma. In SI base units: m²⋅s⁻². In other SI units: J/kg.'
+definition = 'energy / mass'
+unit = 'gray'
+symbol = 'Gy'
+
+[dose_equivalent]
+description = 'Dose equivalent. In SI base units: m²⋅s⁻². In other SI units: J/kg.'
+definition = 'energy / mass'
+unit = 'sievert'
+symbol = 'Sv'
+relations = false
+
+[catalytic_activity]
+description = 'Catalytic activity. In SI base units: mol⋅s⁻¹.'
+definition = 'amount_of_substance / time'
+unit = 'katal'
+symbol = 'kat'

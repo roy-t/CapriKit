@@ -55,7 +55,7 @@
   <Project Path="source/CapriKit.Concurrency/CapriKit.Concurrency.csproj">
     <Platform Project="x64" />
   </Project>
-  <Project Path="source/CapriKit.DirectX11.PBR/CapriKit.DirectX11.PBR.csproj" Id="2f5a8201-ce08-4bc0-a5fe-dd9c14cbca4a">
+  <Project Path="source/CapriKit.DirectX11.PBR/CapriKit.DirectX11.PBR.csproj">
     <Platform Project="x64" />
   </Project>
   <Project Path="source/CapriKit.DirectX11/CapriKit.DirectX11.csproj">
@@ -73,16 +73,14 @@
   <Project Path="source/CapriKit.Meta/CapriKit.Meta.csproj">
     <Platform Project="x64" />
   </Project>
-  <Project Path="source/CapriKit.Strings/CapriKit.Strings.csproj" Id="35f49139-2c91-40ae-8988-14f614e7b4d0">
+  <Project Path="source/CapriKit.Strings/CapriKit.Strings.csproj">
     <Platform Project="x64" />
   </Project>
   <Project Path="source/CapriKit.SuperCompressed/CapriKit.SuperCompressed.csproj">
     <Platform Project="x64" />
   </Project>
-  <Project Path="source/CapriKit.Units.Generator/CapriKit.Units.Generator.csproj" Id="92899770-2a14-4241-9410-93982e9ade10">
-    <Platform Project="x64" />
-  </Project>
-  <Project Path="source/CapriKit.Units/CapriKit.Units.csproj" Id="0c75012b-39f5-4ced-8e8b-d12f76f1890a">
+  <Project Path="source/CapriKit.Units.Generator/CapriKit.Units.Generator.csproj" />
+  <Project Path="source/CapriKit.Units/CapriKit.Units.csproj">
     <Platform Project="x64" />
   </Project>
   <Project Path="source/CapriKit.Win32/CapriKit.Win32.csproj">

@@ -13,8 +13,10 @@
     <!-- Override the vulnerable version of System.Security.Cryptography.Pkcs used in SourceGenerators.Testing -->
     <PackageReference Include="System.Security.Cryptography.Pkcs" PrivateAssets="all" />
   </ItemGroup>
-  <ItemGroup>    
+  <ItemGroup>
     <PackageReference Include="TUnit" />
+    <!-- Used by CapriKit.Units.Generator, which does not pass it on to projects that reference it -->
+    <PackageReference Include="Tomlyn" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\CapriKit.AssetLibrary\CapriKit.AssetLibrary.csproj" />
@@ -26,12 +28,16 @@
     <ProjectReference Include="..\CapriKit.Generators.AssetHandles\CapriKit.Generators.AssetHandles.csproj" />
     <ProjectReference Include="..\CapriKit.Generators.PrecisionVariants\CapriKit.Generators.PrecisionVariants.csproj" />
     <ProjectReference Include="..\CapriKit.Generators.HLSL\CapriKit.Generators.HLSL.csproj" />
+    <ProjectReference Include="..\CapriKit.Units.Generator\CapriKit.Units.Generator.csproj" />
+    <!-- Keep below all generator references: generators also return this assembly as a reference without a runtime
+         dependency, the last reference wins and without a runtime dependency the tests cannot load it -->
     <ProjectReference Include="..\CapriKit.Generators.Shared\CapriKit.Generators.Shared.csproj" />
     <ProjectReference Include="..\CapriKit.Geometry\CapriKit.Geometry.csproj" />
     <ProjectReference Include="..\CapriKit.IO\CapriKit.IO.csproj" />
     <ProjectReference Include="..\CapriKit.Mathematics\CapriKit.Mathematics.csproj" />
     <ProjectReference Include="..\CapriKit.Strings\CapriKit.Strings.csproj" />
     <ProjectReference Include="..\CapriKit.SuperCompressed\CapriKit.SuperCompressed.csproj" />
+    <ProjectReference Include="..\CapriKit.Units\CapriKit.Units.csproj" />
     <ProjectReference Include="..\CapriKit.Win32\CapriKit.Win32.csproj" />
   </ItemGroup>
 </Project>

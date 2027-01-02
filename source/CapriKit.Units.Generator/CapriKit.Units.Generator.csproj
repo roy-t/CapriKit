@@ -1,4 +1,26 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <Import Project="..\..\Generators.Build.props" />
   <Import Project="..\..\Generators.Shared.targets" />
+
+  <PropertyGroup>
+    <!-- Only generates code for CapriKit.Units, never shipped as its own package -->
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 0.20.0 is the last version without dependencies on netstandard2.0, so only Tomlyn.dll has to be loaded next to the generator -->
+    <PackageReference Include="Tomlyn" GeneratePathProperty="true" PrivateAssets="all" />
+  </ItemGroup>
+
+  <!-- Projects that consume the generator via a ProjectReference with OutputItemType="Analyzer" only
+       receive the generator's TargetPath, add Tomlyn so that the compiler can load it as well -->
+  <PropertyGroup>
+    <GetTargetPathDependsOn>$(GetTargetPathDependsOn);GetTomlynTargetPath</GetTargetPathDependsOn>
+  </PropertyGroup>
+
+  <Target Name="GetTomlynTargetPath">
+    <ItemGroup>
+      <TargetPathWithTargetPlatformMoniker Include="$(PKGTomlyn)\lib\netstandard2.0\Tomlyn.dll" IncludeRuntimeDependency="false" />
+    </ItemGroup>
+  </Target>
 </Project>

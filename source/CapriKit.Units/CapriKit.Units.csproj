@@ -1,3 +1,12 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
+  <ItemGroup>
+    <!-- PrivateAssets prevents a NuGet dependency on the generator, which is not published as a package -->
+    <ProjectReference Include="..\CapriKit.Units.Generator\CapriKit.Units.Generator.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <AdditionalFiles Include="..\CapriKit.Units.Generator\Quantities.toml" Link="Quantities.toml" />
+  </ItemGroup>
+
 </Project>

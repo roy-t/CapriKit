@@ -23,6 +23,7 @@
     <PackageVersion Include="System.IO.Hashing" Version="11.0.0" />
     <!-- Override vulnerable transitive version brought in by SourceGenerators.Testing -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="9.0.22" />
+    <PackageVersion Include="Tomlyn" Version="0.20.0" />
     <PackageVersion Include="TrxFileParser" Version="4.3.0" />
     <PackageVersion Include="TUnit" Version="1.76.28" />
     <PackageVersion Include="Vortice.D3DCompiler" Version="3.8.3" />
